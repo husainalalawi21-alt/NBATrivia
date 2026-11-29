@@ -104,6 +104,9 @@ export const TIER_POINTS = { easy: 100, medium: 200, hard: 400, hardest: 700, ha
 // Battles created before the switch finish on the old points, so both players are scored alike.
 export const OLD_TIER_POINTS = { easy: 100, medium: 150, hard: 200, hardest: 300, hall_of_fame: 400, goat: 500 };
 export const POINTS_SWITCH = Date.parse('2026-11-27T12:46:45Z');   // when the new points went live
+// From here a wrong answer in 24 Seconds or Less costs the question's points
+// (battles created earlier finish without it, so both players are scored alike).
+export const BUZZ_PENALTY_SWITCH = Date.parse('2026-11-29T10:14:14Z');
 export const TARGET_MIX = { easy: 0.12, medium: 0.15, hard: 0.2, hardest: 0.22, hall_of_fame: 0.18, goat: 0.13 };
 // The climb most games use: 5 Easy, 5 Medium, 7 Hard, 10 Hardest, 15 Hall of
 // Fame, then GOAT Level until the first miss. `correct` = right answers so far.

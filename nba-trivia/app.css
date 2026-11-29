@@ -342,6 +342,7 @@ button.card:active { transform: scale(.985); }
   background: rgba(255, 106, 26, .1); border: 1px solid rgba(255, 106, 26, .25); }
 .fair-play .ic { width: 15px; height: 15px; flex: none; }
 .r-left { margin-top: 10px; }
+.pts-legend .pts-note { grid-column: 1 / -1; color: #ff8f9c; }
 .tier-sm { height: 24px; padding: 0 9px; font-size: 12px; gap: 0; flex: none; }
 .brow .grow { min-width: 0; }
 .board-list > .brow { min-width: 0; width: 100%; }

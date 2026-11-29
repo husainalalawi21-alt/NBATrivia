@@ -117,7 +117,7 @@
   "your_team": "Your team",
   "team_desc": "Seasons, games, records",
   "team_locked": "Pick a team to unlock",
-  "buzz_desc": "Beat the shot clock",
+  "buzz_desc": "Wrong answers cost points",
   "q20_desc": "Every level, one run",
   "wai_desc": "Guess from career clues",
   "crossover": "Crossover",
@@ -251,7 +251,8 @@
   "none_points_today": "No one has scored points today. The top spot is open.",
   "none_points_week": "No one has scored points this week. The top spot is open.",
   "none_points_all": "No one has scored points yet. The top spot is open.",
-  "caption_streak": "Longest streak, and the level it reached"
+  "caption_streak": "Longest streak, and the level it reached",
+  "penalty_note": "In 24 Seconds or Less a wrong answer costs the same points."
  },
  "hub": {
   "your_team": "Your team",

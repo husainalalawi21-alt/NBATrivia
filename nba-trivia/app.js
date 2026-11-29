@@ -344,12 +344,14 @@ export class App extends Logic {
       if (ok) { const b = lib.timeBonus(ms); time = Math.min(this.BUZZ_CAP, time + b * 1000); extra = b ? t('game.plus_sec', { n: b }) : null; }
       else { time -= this.BUZZ_PENALTY; extra = t('game.minus_sec', { n: 3 }); }
       if (ok) pts = (table[q.diff] || 100) + lib.buzzSpeedPts(ms);
+      // a wrong answer costs what the question was worth (as on the leaderboard)
+      else if (!(r.challenge && r.challenge.createdAt < this.eng.BUZZ_PENALTY_SWITCH)) pts = -(table[q.diff] || 100);
     } else if (ok) pts = (table[q.diff] || 100) + (r.mode === 'h2h' ? (ms < 3000 ? 50 : ms < 6000 ? 25 : 0) : 0);
     const streak = ok ? r.streak + 1 : 0;
     const qa = q.ar, lbl = o => (qa && qa.o && qa.o[o]) || o;
     const log = [...r.log, { qid: q.question_id, q: q.text.split('|').join(' '), type: q.type, cat: q.cat, chosen: opt, correct: q.correct, ok, ms, pts, exp: q.exp,
       ar: qa && qa.q ? { q: qa.q.split('|').join(' '), correct: lbl(q.correct), e: qa.e || '' } : null }];
-    const next = { ...r, answered: opt, time, score: r.score + pts, streak, best: Math.max(r.best, streak), correct: r.correct + (ok ? 1 : 0), answers: r.answers + 1, log, fastest: ok && (r.fastest == null || ms < r.fastest) ? ms : r.fastest };
+    const next = { ...r, answered: opt, time, score: Math.max(0, r.score + pts), streak, best: Math.max(r.best, streak), correct: r.correct + (ok ? 1 : 0), answers: r.answers + 1, log, fastest: ok && (r.fastest == null || ms < r.fastest) ? ms : r.fastest };
     this.eng.recordAnswer(q.question_id, { correct: ok, ms, mode: r.mode });
     this.eng.noteAnswer(r.session, q, { correct: ok, ms });
     if (ok) { this.beep(700, .06); setTimeout(() => this.beep(1050, .09), 60); this.buzz(18); } else { this.beep(130, .3, 'sawtooth', .09); this.buzz([55, 40, 55]); }
@@ -358,7 +360,7 @@ export class App extends Logic {
     const hit = ok ? lib.MILESTONES.find(([n]) => n === streak) : null;
     const mile = ok && climbs && now.index > was.index ? { tier: now.tier, type: 'level' } : hit ? { tier: '', type: 'streak', n: streak, text: hit[1] } : null;
     // Streak earns no points (it's ranked by length), so no "+100" there.
-    this.setState({ run: next, gain: ok && r.mode !== 'streak' ? { pts: '+' + pts, extra } : (extra ? { pts: '', extra } : null), milestone: mile || null });
+    this.setState({ run: next, gain: ok && r.mode !== 'streak' ? { pts: '+' + pts, extra } : pts < 0 ? { pts: '−' + this.fmt(-pts), extra } : (extra ? { pts: '', extra } : null), milestone: mile || null });
     if (r.mode === 'buzz' && next.time <= 0) return setTimeout(() => this.endRun(next), 700);
     if ((r.mode === 'streak' || r.mode === 'team' || r.mode === 'crossover') && !ok) return setTimeout(() => this.endRun(next), 1600);
     const last = (r.mode === 'crossover' || r.mode === 'daily' || r.mode === 'h2h') && r.idx + 1 >= r.qs.length;
@@ -898,7 +900,7 @@ export class App extends Logic {
       challengeFriend: () => r && this.createChallenge(r),
       hasNewBadges: s.newBadges.length > 0, newBadgesText: s.newBadges.map(k => (L.badges[k] && L.badges[k].name) || k).join(lang === 'ar' ? '، ' : ', '),
       reviewCount: r ? `${r.correct}/${r.answers}` : '',
-      reviewRows: r ? r.log.map(x => { const v = logView(x); return { ok: !!x.ok, bad: !x.ok, q: v.q, detail: x.ok ? (v.exp || L.result.correct) : (x.chosen === '__timeout' ? L.result.timeout : '') + t_('game.answer', { answer: v.correct }), pts: r.mode === 'streak' ? '' : x.pts ? '+' + this.fmt(x.pts) : '0' }; }) : [],
+      reviewRows: r ? r.log.map(x => { const v = logView(x); return { ok: !!x.ok, bad: !x.ok, q: v.q, detail: x.ok ? (v.exp || L.result.correct) : (x.chosen === '__timeout' ? L.result.timeout : '') + t_('game.answer', { answer: v.correct }), pts: r.mode === 'streak' ? '' : x.pts > 0 ? '+' + this.fmt(x.pts) : x.pts < 0 ? '−' + this.fmt(-x.pts) : '0' }; }) : [],
 
       // ── share ──
       shareBack: () => this.setState({ screen: r ? 'result' : 'home' }),
@@ -911,7 +913,7 @@ export class App extends Logic {
 
       // ── ranks ──
       boardCaption: s.boardGame === 'streak' ? L.ranks.caption_streak : L.ranks.caption,
-      showPointsLegend: s.boardGame !== 'streak',
+      showPointsLegend: s.boardGame !== 'streak', showPenaltyNote: ['all', 'buzz'].includes(s.boardGame),
       // the main board (every game) and one per game
       boardGames: [['all', L.ranks.all_games], ['streak', L.modes.streak], ['team', L.modes.team], ['buzz', L.modes.buzz], ['crossover', L.modes.crossover], ['daily', L.modes.daily], ['wai', L.modes.wai], ['h2h', L.nav.battles]]
         .map(([g, label]) => ({ label, on: yes(s.boardGame === g), pick: () => { this.setState({ boardGame: g }); this.refreshBoard(); } })),

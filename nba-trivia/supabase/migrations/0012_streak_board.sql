@@ -1,8 +1,11 @@
--- Streak leaves the points system and gets its own board.
+-- Streak leaves the points system and gets its own board; wrong answers in
+-- 24 Seconds or Less (mode 'buzz') cost points.
 --
 -- Points (the main board and each game's board) now come from every game
 -- except Streak. Streak is ranked by the longest run instead: each player's
 -- best streak in the period; the same length is ranked by who reached it first.
+-- In 24 Seconds or Less a wrong answer costs what the question was worth
+-- (guessing no longer pays). A player's total never goes below zero.
 
 create or replace function public.points_board(p_period text default 'all', p_mode text default null,
                                                p_team text default null, p_limit int default 50)
@@ -13,13 +16,20 @@ language sql stable security definer set search_path = public as $$
     from question_history h
     where h.correct and h.mode <> 'streak' and (p_mode is null or h.mode = p_mode)
     group by h.user_id, h.question_id
+  ), since as (
+    select case p_period when 'today' then date_trunc('day', now())
+                         when 'week'  then now() - interval '7 days'
+                         else '-infinity'::timestamptz end as t
+  ), scored as (
+    select f.user_id, points_for(q.difficulty) as v
+    from firsts f join questions q on q.question_id = f.question_id, since
+    where f.at >= since.t
+    union all                 -- every wrong answer in 24 Seconds or Less costs the question's points
+    select h.user_id, -points_for(q.difficulty)
+    from question_history h join questions q on q.question_id = h.question_id, since
+    where not h.correct and h.mode = 'buzz' and (p_mode is null or p_mode = 'buzz') and h.answered_at >= since.t
   ), totals as (
-    select f.user_id, sum(points_for(q.difficulty))::bigint as value
-    from firsts f join questions q on q.question_id = f.question_id
-    where f.at >= case p_period when 'today' then date_trunc('day', now())
-                                when 'week'  then now() - interval '7 days'
-                                else '-infinity'::timestamptz end
-    group by f.user_id
+    select s.user_id, greatest(0, sum(s.v))::bigint as value from scored s group by s.user_id
   )
   select rank() over (order by t.value desc), t.user_id, p.username, p.favorite_team, t.value
   from totals t join profiles p on p.id = t.user_id
