@@ -75,8 +75,34 @@ export class App extends Logic {
     this.refreshRanks();
     this._clock = setInterval(() => { const r = this.state.run; if (this.state.screen === 'game' && r && r.answered === null) this.tick(); }, 60);
     this._minute = setInterval(() => { if (['home', 'play', 'xo', 'xo-intro'].includes(this.state.screen)) this.forceUpdate(); }, 30000);
+    // Fair play: leaving the game during a run ends it — the tab or app hidden
+    // (another tab, another app, phone locked) at once; focus elsewhere (another
+    // window, the browser's tools) after 2 seconds, so a stray click doesn't count.
+    this._onHidden = () => { if (document.hidden) this.leftGame(); };
+    this._onBlur = () => { clearTimeout(this._blurT); this._blurT = setTimeout(() => { if (!document.hasFocus()) this.leftGame(); }, 2000); };
+    this._onFocus = () => clearTimeout(this._blurT);
+    document.addEventListener('visibilitychange', this._onHidden);
+    window.addEventListener('pagehide', this._onHidden);
+    window.addEventListener('blur', this._onBlur);
+    window.addEventListener('focus', this._onFocus);
+    // and the questions can't be selected or copied (the Who Am I? guess box still can)
+    this._noCopy = e => { if (this.state.screen === 'game' && !(e.target && e.target.closest && e.target.closest('input, textarea'))) e.preventDefault(); };
+    for (const ev of ['copy', 'cut', 'contextmenu', 'selectstart', 'dragstart']) document.addEventListener(ev, this._noCopy);
   }
-  componentWillUnmount() { clearInterval(this._clock); clearInterval(this._count); clearInterval(this._minute); }
+  componentWillUnmount() {
+    clearInterval(this._clock); clearInterval(this._count); clearInterval(this._minute); clearTimeout(this._blurT);
+    document.removeEventListener('visibilitychange', this._onHidden); window.removeEventListener('pagehide', this._onHidden);
+    window.removeEventListener('blur', this._onBlur); window.removeEventListener('focus', this._onFocus);
+    for (const ev of ['copy', 'cut', 'contextmenu', 'selectstart', 'dragstart']) document.removeEventListener(ev, this._noCopy);
+  }
+  // The player left during a run: it ends here, with what they had (they start again).
+  leftGame() {
+    const r = this.state.run;
+    if (this.state.screen !== 'game' || !r || r.left) return;
+    this.endRun({ ...r, left: true });
+  }
+  // A timer from a run that has already ended (left, quit) does nothing.
+  live(r) { const cur = this.state.run; return this.state.screen === 'game' && cur && cur.started === r.started && !cur.left; }
 
   fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
   // Stats live on the device for guests and in the player's profile row once
@@ -171,7 +197,7 @@ export class App extends Logic {
   }
   // In the iPhone app (Capacitor) the phone's own haptics and share sheet;
   // in a browser, the web versions.
-  native(name) { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins ? C.Plugins[name] : null; }
+  native(name) { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins ? C.Plugins[name] || null : null; }
   buzz(pattern) {
     const H = this.native('Haptics');
     if (H) { (Array.isArray(pattern) ? H.notification({ type: 'ERROR' }) : H.impact({ style: pattern > 25 ? 'MEDIUM' : 'LIGHT' })).catch(() => {}); return; }
@@ -277,6 +303,8 @@ export class App extends Logic {
     // Nothing unseen left: say so — questions are never repeated.
     if (!run.q) return this.setState({ screen: 'home', poolExhausted: true, loadingRun: null, exhaustedMsg:
       { k: mode === 'daily' ? 'home.exhausted_daily' : opts.challenge ? 'home.exhausted_battle' : 'home.exhausted_mode' } });
+    let seen = 0; try { seen = +localStorage.getItem('v2_fairplay_seen') || 0; localStorage.setItem('v2_fairplay_seen', seen + 1); } catch (e) {}
+    run.fairPlayNote = seen < 3;
     this.setState({ screen: 'game', run, qVisible: true, gain: null, milestone: null, newBadges: [], poolExhausted: false, loadingRun: null });
   }
   flushPendingStart() {
@@ -336,6 +364,7 @@ export class App extends Logic {
     setTimeout(() => last ? this.endRun(next) : this.advance(next), ok ? 560 : 1500);
   }
   advance(r) {
+    if (!this.live(r)) return;
     const nx = { ...r, idx: r.idx + 1, answered: null, qStart: Date.now() + 40, clueIdx: 0, phase: 'idle', guess: '', wrongOpts: [], wrongCount: 0 };
     this.setState({ qVisible: false, gain: null, milestone: null });
     setTimeout(() => {
@@ -377,6 +406,7 @@ export class App extends Logic {
   }
 
   endRun(r) {
+    if (!r.left && !this.live(r)) return;
     const lib = this.state.lib, p = { ...this.state.profile };
     const acc = r.answers ? Math.round(r.correct / r.answers * 100) : 0;
     const key = r.mode === 'team' ? 'team' : r.mode;
@@ -855,7 +885,9 @@ export class App extends Logic {
       resultStats,
       playAgain: () => r && this.startRun(r.mode, { cat: r.cat, level: r.xo && r.xo.level }),
       playAgainLabel: isXo ? L.xo.try_again : L.result.play_again,
-      resultIsXo: isXo, resultNotXo: !isXo, goXo: () => this.setState({ screen: 'xo' }),
+      resultIsXo: isXo, resultNotXo: !isXo,
+      resultLeft: !!(r && r.left), resultLeftNote: L.result.left_note,
+      showFairPlay: !!(r && r.fairPlayNote && r.idx === 0 && r.answered === null), fairPlayText: L.game.fair_play, goXo: () => this.setState({ screen: 'xo' }),
       canChallenge: !!(r && !r.challenge && a && ['streak', 'buzz', 'team'].includes(r.mode) && r.log.length),
       cantChallenge: !(r && !r.challenge && a && ['streak', 'buzz', 'team'].includes(r.mode) && r.log.length),
       homeAfterResult: !(r && !r.challenge && a && ['streak', 'buzz', 'team'].includes(r.mode) && r.log.length) && !isXo,
@@ -915,6 +947,8 @@ export class App extends Logic {
       engineSummaryLine: eng ? `${this.fmt(eng.bankSummary().active)} active · ${this.fmt(eng.bankSummary().seen)} seen` : L.profile.loading,
       changeUsername: () => this.setState({ screen: 'username', reg: false, unameDraft: a ? a.username : '' }),
       // Apple requires in-app account deletion; privacy policy and support pages live on the website.
+      // Shown in the iPhone app; on the website once the App Store changes are approved.
+      appStoreItems: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || APP_STORE_ITEMS_ON_WEB,
       privacyUrl: SITE + 'privacy.html' + (lang === 'ar' ? '#ar' : ''), supportUrl: SITE + 'support.html' + (lang === 'ar' ? '#ar' : ''),
       goDelete: () => this.setState({ screen: 'delete', deleteError: '' }),
       atDelete: sc === 'delete', deleteBody: t_('delete.body', { name: a ? this.at(a.username) : '' }),
@@ -968,6 +1002,8 @@ export class App extends Logic {
 
 // The public website: privacy policy, support, battle links.
 const SITE = 'https://nba-trivia-20-0.netlify.app/';
+// Privacy, support and Delete account in Profile: on the website too once approved.
+const APP_STORE_ITEMS_ON_WEB = false;
 // Team colours for the three-letter marks (no logos).
 const TEAM_HEX = { atl: '#E03A3E', bos: '#007A33', bkn: '#4b4b55', cha: '#00788C', chi: '#CE1141', cle: '#860038', dal: '#00538C', den: '#FEC524', det: '#1D42BA', gsw: '#1D428A',
   hou: '#CE1141', ind: '#FDBB30', lac: '#C8102E', lal: '#552583', mem: '#5D76A9', mia: '#98002E', mil: '#00471B', min: '#236192', nop: '#85714D', nyk: '#006BB6',

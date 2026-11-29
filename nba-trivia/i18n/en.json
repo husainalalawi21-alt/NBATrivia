@@ -181,7 +181,8 @@
   "minus_sec": "−{{n}} SEC",
   "solved_on": "Solved on clue {{n}}.",
   "time_ran_out": "Time ran out.",
-  "out_of_clues": "Out of clues."
+  "out_of_clues": "Out of clues.",
+  "fair_play": "Stay in the game: switching tabs or apps ends your run."
  },
  "result": {
   "pool_cleared": "Pool cleared",
@@ -208,7 +209,8 @@
   "save_sub": "Guests aren't ranked. Create an account in ten seconds.",
   "answers": "Your answers",
   "correct": "Correct",
-  "timeout": "Ran out of time · "
+  "timeout": "Ran out of time · ",
+  "left_note": "You left the game, so this run ended. Stay in the game until the run is over."
  },
  "share": {
   "streak": "Streak",

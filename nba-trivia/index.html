@@ -285,6 +285,7 @@
       <div class="timer"><i style="{{ timerStyle }}"></i></div>
 
       <sc-if value="{{ gameVisible }}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{ showFairPlay }}"><div class="fair-play"><svg class="ic"><use href="#i-lock"></use></svg>{{ fairPlayText }}</div></sc-if>
         <div class="g-body">
           <div class="q-card" data-clues="{{ qIsClues }}">
             <div class="q-main">
@@ -362,6 +363,7 @@
           <div class="eyebrow">{{ resultKicker }}</div>
           <div class="r-num display">{{ resultNumber }}</div>
           <div class="r-line">{{ resultLine }}</div>
+          <sc-if value="{{ resultLeft }}"><div class="note note-warn r-left">{{ resultLeftNote }}</div></sc-if>
           <div class="r-chips">
             <sc-if value="{{ hasReached }}"><span class="tier" data-tier="{{ reachedTier }}">{{ reachedText }}</span></sc-if>
             <sc-if value="{{ isRecord }}"><span class="chip chip-gold">{{ newBestText }}</span></sc-if>
@@ -508,12 +510,14 @@
         <button class="mi" onClick="{{ changeTeam }}"><svg class="ic"><use href="#i-swap"></use></svg><span class="grow">{{ teamMenuLabel }}</span><svg class="ic chev"><use href="#i-chev"></use></svg></button>
         <sc-if value="{{ isAdmin }}"><button class="mi" onClick="{{ goAdmin }}"><svg class="ic"><use href="#i-shield"></use></svg><span class="grow">{{ L.profile.engine }}<small>{{ engineSummaryLine }}</small></span><svg class="ic chev"><use href="#i-chev"></use></svg></button></sc-if>
         <sc-if value="{{ isMember }}"><button class="mi mi-danger" onClick="{{ signOut }}"><svg class="ic"><use href="#i-logout"></use></svg><span class="grow">{{ L.common.sign_out }}</span></button></sc-if>
+        <sc-if value="{{ appStoreItems }}">
         <a class="mi" href="{{ privacyUrl }}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-shield"></use></svg><span class="grow">{{ L.profile.privacy }}</span><svg class="ic chev"><use href="#i-chev"></use></svg></a>
         <a class="mi" href="{{ supportUrl }}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-mail"></use></svg><span class="grow">{{ L.profile.support }}</span><svg class="ic chev"><use href="#i-chev"></use></svg></a>
         <sc-if value="{{ isMember }}"><button class="mi mi-quiet" onClick="{{ goDelete }}"><svg class="ic"><use href="#i-close"></use></svg><span class="grow">{{ L.profile.delete_account }}</span></button></sc-if>
+        </sc-if>
         <sc-if value="{{ isGuest }}"><button class="mi" onClick="{{ goSignIn }}"><svg class="ic"><use href="#i-user"></use></svg><span class="grow">{{ L.common.sign_in }}</span><svg class="ic chev"><use href="#i-chev"></use></svg></button></sc-if>
       </div>
-      <p class="fine center">{{ L.profile.credits }}<br>{{ L.profile.not_affiliated }}</p>
+      <p class="fine center">{{ L.profile.credits }}<sc-if value="{{ appStoreItems }}"><br>{{ L.profile.not_affiliated }}</sc-if></p>
       </div>
     </section>
   </sc-if>
