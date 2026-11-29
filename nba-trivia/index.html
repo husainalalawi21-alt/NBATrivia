@@ -162,7 +162,7 @@
 
   <!-- ═══ HOME ═══ -->
   <sc-if value="{{ atHome }}" hint-placeholder-val="{{ false }}">
-    <section class="scr scr-home" data-tonight="{{ showTonight }}">
+    <section class="scr scr-home">
       <header class="topbar h-top">
         <button class="me" onClick="{{ goProfile }}">
           <span class="avatar" data-member="{{ isMember }}">{{ avatarInitial }}</span>
@@ -172,7 +172,7 @@
         <sc-if value="{{ isGuest }}"><button class="pill pill-cta" onClick="{{ goAuthEmail }}">{{ L.common.sign_up }}</button></sc-if>
       </header>
 
-      <div class="h-msgs"><sc-if value="{{ poolExhausted }}"><div class="note">{{ exhaustedMsg }}</div></sc-if><sc-if value="{{ showTonight }}"><button class="pk-banner" onClick="{{ openPicks }}"><span class="tile-ic ic-pk"><svg class="ic"><use href="#i-ball"></use></svg></span><span class="grow pk-line"><b>{{ tonightTitle }}</b><small>{{ tonightSub }}</small></span><svg class="ic chev"><use href="#i-chev"></use></svg></button></sc-if><sc-if value="{{ hasInbox }}"><button class="inbox" onClick="{{ openInbox }}"><span class="avatar sm">{{ inboxInitial }}</span><span class="grow"><b>{{ inboxTitle }}</b><small>{{ inboxSub }}</small></span><span class="pill pill-cta">{{ L.common.play }}</span></button></sc-if></div>
+      <div class="h-msgs"><sc-if value="{{ poolExhausted }}"><div class="note">{{ exhaustedMsg }}</div></sc-if><sc-if value="{{ hasInbox }}"><button class="inbox" onClick="{{ openInbox }}"><span class="avatar sm">{{ inboxInitial }}</span><span class="grow"><b>{{ inboxTitle }}</b><small>{{ inboxSub }}</small></span><span class="pill pill-cta">{{ L.common.play }}</span></button></sc-if></div>
 
       <button class="hero h-hero" onClick="{{ startStreak }}">
         <div class="hero-top"><span class="chip chip-fire"><svg class="ic"><use href="#i-flame"></use></svg>{{ L.modes.streak }}</span><span class="hero-best">{{ heroBest }}</span></div>
@@ -186,6 +186,17 @@
 
       <div class="h-side">
         <div class="h-label"><b>{{ todayLabel }}</b><small><svg class="ic"><use href="#i-clock"></use></svg>{{ dailyNext }}</small></div>
+        <button class="pk-home" onClick="{{ pkhOpen }}" data-all="{{ pkhAll }}">
+          <span class="tile-ic ic-pk"><svg class="ic"><use href="#i-target"></use></svg></span>
+          <span class="pk-home-text">
+            <span class="pk-home-title"><b>{{ L.picks.title }}</b><sc-if value="{{ pkhHasProgress }}"><span class="pk-prog"><svg class="ic"><use href="#i-check"></use></svg>{{ pkhProgress }}</span></sc-if></span>
+            <small>{{ pkhSub }}</small>
+          </span>
+          <sc-if value="{{ pkhHasMus }}"><span class="pk-mus">
+            <sc-for list="{{ pkhMus }}" as="m" hint-placeholder-count="4"><span class="pk-mu" data-open="{{ m.open }}" data-picked="{{ m.picked }}"><span class="tchip" style="{{ m.v.chip }}" data-on="{{ m.v.on }}">{{ m.v.abbr }}</span><span class="tchip" style="{{ m.h.chip }}" data-on="{{ m.h.on }}">{{ m.h.abbr }}</span></span></sc-for>
+            <sc-if value="{{ pkhHasMore }}"><span class="pk-mu-more">{{ pkhMore }}</span></sc-if>
+          </span></sc-if>
+        </button>
         <div class="today">
           <button class="day-card xo-card" onClick="{{ openXo }}">
             <span class="tile-ic ic-xo"><svg class="ic"><use href="#i-cross"></use></svg></span>
@@ -198,7 +209,7 @@
             <span class="day-foot"><sc-if value="{{ dailyDone }}"><span class="pill pill-done"><svg class="ic"><use href="#i-check"></use></svg>{{ dailyScore }}</span></sc-if><sc-if value="{{ dailyOpen }}"><small>{{ dailySub }}</small></sc-if></span>
           </button>
         </div>
-        <div class="h-label"><b>{{ moreGames }}</b></div>
+        <div class="h-label h-label-more"><b>{{ moreGames }}</b></div>
         <div class="modes h-modes">
           <sc-for list="{{ modeTiles }}" as="m" hint-placeholder-count="3">
             <button class="tile" onClick="{{ m.pick }}" data-kind="{{ m.kind }}">
@@ -216,8 +227,8 @@
   <!-- ═══ PICK THE WINNERS ═══ -->
   <sc-if value="{{ atPicks }}" hint-placeholder-val="{{ false }}">
     <section class="scr scr-picks">
-      <header class="topbar"><button class="back" onClick="{{ goHome }}" aria-label="{{ L.common.back }}"><svg class="ic"><use href="#i-back"></use></svg>{{ L.common.home }}</button><span class="pill pill-time">{{ pkProgress }}</span></header>
-      <div class="pk-head"><h2 class="display h-lg">{{ L.picks.title }}</h2><p class="muted">{{ L.picks.sub }}</p></div>
+      <header class="page-head"><h2 class="display h-lg">{{ L.picks.title }}</h2><sc-if value="{{ pkHasProgress }}"><span class="pill pill-time">{{ pkProgress }}</span></sc-if></header>
+      <p class="muted pk-sub">{{ L.picks.sub }}</p>
       <div class="seg"><sc-for list="{{ pkDays }}" as="d" hint-placeholder-count="3"><button class="seg-btn" aria-selected="{{ d.on }}" onClick="{{ d.pick }}">{{ d.label }}</button></sc-for></div>
       <sc-if value="{{ pkGuest }}"><button class="note pk-guest" onClick="{{ goAuthEmail }}">{{ L.picks.sign_up }}</button></sc-if>
       <sc-if value="{{ pkHasError }}"><div class="note note-warn">{{ pkError }}</div></sc-if>

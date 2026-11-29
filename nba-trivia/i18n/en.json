@@ -14,7 +14,8 @@
   "ranks": "Ranks",
   "profile": "Profile",
   "play_streak": "Play streak",
-  "main": "Main"
+  "main": "Main",
+  "picks": "Picks"
  },
  "common": {
   "back": "Back",
@@ -505,6 +506,12 @@
   "score_yours": "Your score: {{score}}",
   "save_score": "Save score",
   "remove_score": "Remove my score",
-  "err_locked": "Picks for this game closed 5 minutes before tip-off."
+  "err_locked": "Picks for this game closed 5 minutes before tip-off.",
+  "home_open": "{{n}} games tonight · first lock in {{time}}",
+  "home_live": "Games under way · points after the final",
+  "home_done": "Tonight's games are over · see your points",
+  "home_tomorrow": "No games today · {{n}} tomorrow",
+  "home_none": "No games coming up",
+  "home_idle": "Pick the winners and the final scores"
  }
 }

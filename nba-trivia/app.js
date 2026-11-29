@@ -327,8 +327,9 @@ export class App extends Logic {
   async refreshTonight() {
     if (this._tonightAt && Date.now() - this._tonightAt < 6e5) return;
     this._tonightAt = Date.now();
-    const rows = await cloud.gameDay(this.usDate());
-    this.setState({ tonight: rows ? { games: rows.length, open: rows.filter(g => PK.isOpen(g)).length, picked: rows.filter(g => g.my_pick).length } : null });
+    let date = this.usDate(), rows = await cloud.gameDay(date), tomorrow = false;
+    if (rows && !rows.length) { date = this.usDate(1); rows = await cloud.gameDay(date); tomorrow = true; }
+    this.setState({ tonight: rows ? { date, tomorrow, rows } : null });
   }
   async pick(g, teamId) {
     if (!this.state.account) return this.setState({ screen: 'auth', authMode: 'register', reg: true, authFrom: 'picks', authErrs: [{ k: 'errors.picks_sign_in' }] });
@@ -798,11 +799,13 @@ export class App extends Logic {
     const CONF = ['#ffc53d', '#ff6a1a', '#2fd47a', '#38bdf8', '#a78bfa', '#f472b6'];
     const confetti = Array.from({ length: 28 }, (_, i) => `left:${(i * 37) % 100}%;background:${CONF[i % CONF.length]};animation-delay:${(i % 7) * 0.12}s;transform:rotate(${i * 29}deg)`);
 
-    const navDefs = [[L.nav.home, 'home', '#i-home'], [L.nav.battles, 'h2h', '#i-swords'], [L.nav.ranks, 'board', '#i-trophy'], [L.nav.profile, 'profile', '#i-user']];
-    const tabOf = { home: 'home', play: 'home', xo: 'home', 'xo-intro': 'home', picks: 'home', delete: 'profile', result: 'home', share: 'home', teamhub: 'home', teampick: 'home', h2h: 'h2h', 'h2h-intro': 'h2h', 'h2h-made': 'h2h', 'h2h-result': 'h2h', board: 'board', profile: 'profile', username: 'profile', admin: 'profile' };
+    // Pick the winners has its own tab; the dot counts tonight's open games you haven't picked.
+    const tnRows = (s.tonight && s.tonight.rows) || [], pkTodo = tnRows.filter(g => PK.isOpen(g) && !g.my_pick).length;
+    const navDefs = [[L.nav.home, 'home', '#i-home'], [L.nav.picks, 'picks', '#i-target'], [L.nav.battles, 'h2h', '#i-swords'], [L.nav.ranks, 'board', '#i-trophy'], [L.nav.profile, 'profile', '#i-user']];
+    const tabOf = { home: 'home', play: 'home', xo: 'home', 'xo-intro': 'home', picks: 'picks', delete: 'profile', result: 'home', share: 'home', teamhub: 'home', teampick: 'home', h2h: 'h2h', 'h2h-intro': 'h2h', 'h2h-made': 'h2h', 'h2h-result': 'h2h', board: 'board', profile: 'profile', username: 'profile', admin: 'profile' };
     const nav = navDefs.map(([label, target, icon]) => ({ label, icon, current: tabOf[sc] === target ? 'page' : false,
-      badge: target === 'h2h' && inbox.length > 0, badgeCount: inbox.length,
-      pick: () => { this.setState({ screen: target, reg: false, hubFrom: 'home', copied: false, h2hError: '' }); this.onEnter(target); } }));
+      badge: target === 'h2h' ? inbox.length > 0 : target === 'picks' && pkTodo > 0, badgeCount: target === 'picks' ? pkTodo : inbox.length,
+      pick: () => { if (target === 'picks') return this.openPicks(s.tonight && s.tonight.tomorrow ? s.tonight.date : undefined); this.setState({ screen: target, reg: false, hubFrom: 'home', copied: false, h2hError: '' }); this.onEnter(target); } }));
     const uchk = this.unameCheck(s.unameDraft);
     const regStep = sc === 'username' ? 0 : sc === 'teampick' ? 1 : 2;
     const teamList = T ? T.TEAMS.filter(x => { const v = (s.teamSearch || '').toLowerCase().trim(); return !v || (T.fullName(x) + ' ' + tf(x) + ' ' + x.id + ' ' + x.conf).toLowerCase().includes(v); }).map(x => ({
@@ -942,17 +945,26 @@ export class App extends Logic {
             showSplit: g.picks > 0 && (!!g.my_pick || !g.open), splitLabel: t_('picks.fans', { n: g.picks }),
             ...scoreOf(g, final, live) };
         });
-        const tn8 = s.tonight;
+        // the home's card: tonight's games, the first lock and your progress (always there)
+        const tn8 = s.tonight, tr = (tn8 && tn8.rows) || [], tOpen = tr.filter(g => PK.isOpen(g)), tPicked = tr.filter(g => g.my_pick).length;
+        const lockIn = tOpen.length ? Math.max(0, Math.min(...tOpen.map(g => Date.parse(g.tip) - PK.LOCK_MIN * 6e4)) - Date.now()) : 0;
+        const lh = Math.floor(lockIn / 3600e3), lm = Math.floor(lockIn % 3600e3 / 60e3);
+        const lockText = lh ? t_('home.time_hm', { h: lh, m: lm }) : t_('home.time_m', { m: Math.max(1, lm) });
+        const muOrder = [...tOpen, ...tr.filter(g => !PK.isOpen(g))].slice(0, 4);
+        const mu = g => { const side = (id, abbr) => ({ abbr, chip: chipFor(String(abbr).toLowerCase()), on: yes(g.my_pick === id) });
+          return { open: yes(PK.isOpen(g)), picked: yes(!!g.my_pick), v: side(g.visitor_id, g.visitor_abbr), h: side(g.home_id, g.home_abbr) }; };
         return {
           atPicks: sc === 'picks', openPicks: () => this.openPicks(),
           pkDays: [-1, 0, 1].map(o => { const d = this.usDate(o); return { label: new Date(d + 'T12:00:00Z').toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }), on: yes(s.picksDate === d), pick: () => this.openPicks(d) }; }),
           pkRows: rows, pkHasRows: rows.length > 0, pkNone: !s.picksLoading && !rows.length, pkLoading: !!s.picksLoading && !rows.length,
-          pkProgress: rows.length && a ? t_('picks.progress', { n: picked, total: rows.length }) : '',
+          pkProgress: rows.length && a ? t_('picks.progress', { n: picked, total: rows.length }) : '', pkHasProgress: !!(rows.length && a),
           pkHasError: !!s.picksError, pkError: s.picksError === 'offline' ? L.picks.error : s.picksError === 'locked' ? L.picks.err_locked : (s.picksError || ''),
           pkGuest: !a,
-          showTonight: !!(tn8 && tn8.open > 0 && (sc === 'home' || sc === 'play')),
-          tonightTitle: tn8 ? t_('picks.banner', { n: tn8.games }) : '',
-          tonightSub: tn8 && tn8.picked ? t_('picks.banner_picked', { n: tn8.picked, total: tn8.games }) : L.picks.banner_sub
+          pkhSub: !tn8 ? L.picks.home_idle : !tr.length ? L.picks.home_none : tn8.tomorrow ? t_('picks.home_tomorrow', { n: tr.length })
+            : tOpen.length ? t_('picks.home_open', { n: tr.length, time: lockText }) : tr.every(g => g.status === 'Final') ? L.picks.home_done : L.picks.home_live,
+          pkhMus: tr.length ? muOrder.map(mu) : [], pkhHasMus: tr.length > 0, pkhHasMore: tr.length > 4, pkhMore: '\u2066+' + (tr.length - 4) + '\u2069',
+          pkhHasProgress: !!a && tr.length > 0 && !tn8.tomorrow, pkhProgress: '\u2066' + tPicked + '/' + tr.length + '\u2069', pkhAll: yes(tr.length > 0 && tPicked === tr.length),
+          pkhOpen: () => this.openPicks(tn8 && tn8.tomorrow ? tn8.date : undefined),
         };
       })(),
       // ── crossover ──
