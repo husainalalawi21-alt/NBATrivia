@@ -192,6 +192,13 @@ export async function pointsBoard(period = 'all', mode = null, team = null, limi
   return data || [];
 }
 
+// The Streak board: each player's longest streak (migration 0012). Streak earns no points.
+export async function streakBoard(period = 'all', team = null, limit = 50) {
+  if (!sb) return [];
+  const { data } = await sb.rpc('streak_board', { p_period: period, p_team: team, p_limit: limit });
+  return data || [];
+}
+
 // ── head to head ───────────────────────────────────────────────────
 export async function createChallenge(row) {
   if (!sb) return { error: 'offline' };

@@ -181,7 +181,7 @@ export class App extends Logic {
     if (s.scope === 'Your Team' && !team) return this.setState({ board: [], boardLoading: false });
     this.setState({ boardLoading: true });
     const game = s.boardGame === 'all' ? null : s.boardGame;
-    const key = s.scope + s.period + s.boardGame, rows = await cloud.pointsBoard(period, game, team, 50);
+    const key = s.scope + s.period + s.boardGame, rows = game === 'streak' ? await cloud.streakBoard(period, team, 50) : await cloud.pointsBoard(period, game, team, 50);
     if (this.state.scope + this.state.period + this.state.boardGame === key) this.setState({ board: rows, boardLoading: false });
   }
   // Team names in the player's language (the Arabic file carries [city, nickname] per team).
@@ -357,7 +357,8 @@ export class App extends Logic {
     const climbs = ['streak', 'team', 'buzz'].includes(r.mode), was = this.eng.ladderStage(r.correct), now = this.eng.ladderStage(r.correct + (ok ? 1 : 0));
     const hit = ok ? lib.MILESTONES.find(([n]) => n === streak) : null;
     const mile = ok && climbs && now.index > was.index ? { tier: now.tier, type: 'level' } : hit ? { tier: '', type: 'streak', n: streak, text: hit[1] } : null;
-    this.setState({ run: next, gain: ok ? { pts: '+' + pts, extra } : (extra ? { pts: '', extra } : null), milestone: mile || null });
+    // Streak earns no points (it's ranked by length), so no "+100" there.
+    this.setState({ run: next, gain: ok && r.mode !== 'streak' ? { pts: '+' + pts, extra } : (extra ? { pts: '', extra } : null), milestone: mile || null });
     if (r.mode === 'buzz' && next.time <= 0) return setTimeout(() => this.endRun(next), 700);
     if ((r.mode === 'streak' || r.mode === 'team' || r.mode === 'crossover') && !ok) return setTimeout(() => this.endRun(next), 1600);
     const last = (r.mode === 'crossover' || r.mode === 'daily' || r.mode === 'h2h') && r.idx + 1 >= r.qs.length;
@@ -530,11 +531,12 @@ export class App extends Logic {
   // ── leaderboard ──
   rows() {
     const s = this.state, T = s.teams; if (!T) return [];
-    const uid = s.user && s.user.id;
+    const uid = s.user && s.user.id, streak = s.boardGame === 'streak', tiers = strings().tiers_short;
     return (s.board || []).map(b => {
-      const rank = Number(b.rank), tm = b.favorite_team ? T.teamById(b.favorite_team) : null;
+      const rank = Number(b.rank), tm = b.favorite_team ? T.teamById(b.favorite_team) : null, stage = streak ? stageOf(Number(b.value)) : null;
       return { rank: String(rank), medal: rank <= 3 ? String(rank) : false, top: rank <= 3, name: this.at(b.username), initial: String(b.username).slice(0, 1).toUpperCase(),
-        team: tm ? this.teamFull(tm) : t('ranks.no_team'), value: this.fmt(Number(b.value)), me: b.user_id === uid };
+        team: tm ? this.teamFull(tm) : t('ranks.no_team'), value: this.fmt(Number(b.value)), me: b.user_id === uid,
+        hasStage: !!stage, tier: stage || '', stage: stage ? tiers[stage] : '' };
     });
   }
 
@@ -712,7 +714,9 @@ export class App extends Logic {
     // ── result view ──
     const isStreaky = r && (r.mode === 'streak' || r.mode === 'team');
     const reached = r && climbs && eng ? eng.ladderStage(r.correct) : null;
-    const resultStats = r ? (r.mode === 'crossover'
+    const resultStats = r ? (r.mode === 'streak'
+      ? [[L.result.accuracy, r.acc + '%'], [L.result.best, best], [L.result.right, r.correct], [L.result.fastest, r.fastest != null ? (r.fastest / 1000).toFixed(1) + 's' : '—']]
+      : r.mode === 'crossover'
       ? [[L.xo.pts, this.fmt(r.score)], [L.result.accuracy, r.acc + '%'], [L.result.global, globalRank], [L.result.fastest, r.fastest != null ? (r.fastest / 1000).toFixed(1) + 's' : '—']]
       : isStreaky
       ? [[L.result.accuracy, r.acc + '%'], [L.result.best, best], [L.result.global, globalRank], [L.result.team, teamRank]]
@@ -894,7 +898,7 @@ export class App extends Logic {
       challengeFriend: () => r && this.createChallenge(r),
       hasNewBadges: s.newBadges.length > 0, newBadgesText: s.newBadges.map(k => (L.badges[k] && L.badges[k].name) || k).join(lang === 'ar' ? '، ' : ', '),
       reviewCount: r ? `${r.correct}/${r.answers}` : '',
-      reviewRows: r ? r.log.map(x => { const v = logView(x); return { ok: !!x.ok, bad: !x.ok, q: v.q, detail: x.ok ? (v.exp || L.result.correct) : (x.chosen === '__timeout' ? L.result.timeout : '') + t_('game.answer', { answer: v.correct }), pts: x.pts ? '+' + this.fmt(x.pts) : '0' }; }) : [],
+      reviewRows: r ? r.log.map(x => { const v = logView(x); return { ok: !!x.ok, bad: !x.ok, q: v.q, detail: x.ok ? (v.exp || L.result.correct) : (x.chosen === '__timeout' ? L.result.timeout : '') + t_('game.answer', { answer: v.correct }), pts: r.mode === 'streak' ? '' : x.pts ? '+' + this.fmt(x.pts) : '0' }; }) : [],
 
       // ── share ──
       shareBack: () => this.setState({ screen: r ? 'result' : 'home' }),
@@ -906,7 +910,8 @@ export class App extends Logic {
       copyShare: () => { navigator.clipboard && navigator.clipboard.writeText(this.shareText()); this.setState({ copied: true }); },
 
       // ── ranks ──
-      boardCaption: L.ranks.caption,
+      boardCaption: s.boardGame === 'streak' ? L.ranks.caption_streak : L.ranks.caption,
+      showPointsLegend: s.boardGame !== 'streak',
       // the main board (every game) and one per game
       boardGames: [['all', L.ranks.all_games], ['streak', L.modes.streak], ['team', L.modes.team], ['buzz', L.modes.buzz], ['crossover', L.modes.crossover], ['daily', L.modes.daily], ['wai', L.modes.wai], ['h2h', L.nav.battles]]
         .map(([g, label]) => ({ label, on: yes(s.boardGame === g), pick: () => { this.setState({ boardGame: g }); this.refreshBoard(); } })),
@@ -917,7 +922,7 @@ export class App extends Logic {
       boardHasRows: boardRows.length > 0, boardRows,
       boardNone: !s.boardLoading && !boardRows.length,
       boardNoneTitle: s.scope === 'Your Team' && !t ? L.ranks.pick_first : L.ranks.nobody,
-      boardNoneLine: s.scope === 'Your Team' && !t ? L.ranks.pick_line : L.ranks['none_points_' + ({ Today: 'today', Week: 'week' }[s.period] || 'all')],
+      boardNoneLine: s.scope === 'Your Team' && !t ? L.ranks.pick_line : L.ranks[(s.boardGame === 'streak' ? 'none_streak_' : 'none_points_') + ({ Today: 'today', Week: 'week' }[s.period] || 'all')],
       boardNoneCta: s.scope === 'Your Team' && !t ? L.ranks.choose_team : s.boardGame === 'team' && t ? t_('ranks.play_team', { team: tn(t) }) : L.ranks.play_streak,
       boardNoneAction: () => s.scope === 'Your Team' && !t ? changeTeam() : s.boardGame === 'team' && t ? this.startRun('team') : this.startRun('streak'),
       myRank: (() => { const me = boardRows.find(x => x.me); return me ? me.rank : '—'; })(),
@@ -1014,3 +1019,5 @@ function inkOn(hex) {
 }
 // The climb (mirrors engine.js LADDER, which loads later than the menus).
 const LADDER = [['easy', 5], ['medium', 5], ['hard', 7], ['hardest', 10], ['hall_of_fame', 15], ['goat', Infinity]];
+// The level a streak of n reached: the level of the question it ended on (as the result screen says).
+function stageOf(n) { let left = n; for (const [tier, size] of LADDER) { if (left < size) return tier; left -= size; } return 'goat'; }

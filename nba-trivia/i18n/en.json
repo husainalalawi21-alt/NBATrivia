@@ -225,7 +225,7 @@
  },
  "ranks": {
   "title": "Ranks",
-  "caption": "Points from every right answer",
+  "caption": "Points from every game except Streak",
   "global": "Global",
   "your_team": "Your team's fans",
   "today": "Today",
@@ -247,10 +247,11 @@
   "sign_up_ranked": "Sign up to get ranked",
   "no_team": "No team yet",
   "all_games": "All games",
-  "per_answer": "Per right answer",
+  "per_answer": "Per right answer · every game except Streak",
   "none_points_today": "No one has scored points today. The top spot is open.",
   "none_points_week": "No one has scored points this week. The top spot is open.",
-  "none_points_all": "No one has scored points yet. The top spot is open."
+  "none_points_all": "No one has scored points yet. The top spot is open.",
+  "caption_streak": "Longest streak, and the level it reached"
  },
  "hub": {
   "your_team": "Your team",

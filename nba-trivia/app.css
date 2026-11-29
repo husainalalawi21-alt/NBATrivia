@@ -342,6 +342,11 @@ button.card:active { transform: scale(.985); }
   background: rgba(255, 106, 26, .1); border: 1px solid rgba(255, 106, 26, .25); }
 .fair-play .ic { width: 15px; height: 15px; flex: none; }
 .r-left { margin-top: 10px; }
+.tier-sm { height: 24px; padding: 0 9px; font-size: 12px; gap: 0; flex: none; }
+.brow .grow { min-width: 0; }
+.board-list > .brow { min-width: 0; width: 100%; }
+.brow .grow b, .brow .grow small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brow .bval { flex: none; }
 
 /* ── game ──────────────────────────────────────────────────────────── */
 .scr-game { gap: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); position: relative; }
@@ -470,7 +475,7 @@ button.card:active { transform: scale(.985); }
 /* ── ranks ─────────────────────────────────────────────────────────── */
 .page-head { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-top: 4px; }
 .page-head .muted { font-size: 13px; }
-.board-list, .battle-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; gap: 6px; align-content: start; }
+.board-list, .battle-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; }
 .brow { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--line); }
 button.brow { cursor: pointer; }
 button.brow:hover { border-color: var(--line-2); }
