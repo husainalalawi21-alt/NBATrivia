@@ -302,6 +302,17 @@ button.card:active { transform: scale(.985); }
 /* ── pick the winners ──────────────────────────────────────────────── */
 .ic-pk { background: rgba(255, 106, 26, .18); color: var(--accent-2); }
 .pk-sub { flex: none; font-size: 14px; margin-top: -6px; }
+/* the picks leaderboard, one tap from the games */
+.pk-board { all: unset; box-sizing: border-box; cursor: pointer; flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-lg);
+  background: linear-gradient(180deg, var(--card-2), var(--card)); border: 1px solid rgba(255, 197, 61, .28); transition: transform .12s, border-color .12s; }
+.pk-board:hover { border-color: rgba(255, 197, 61, .45); }
+.pk-board:active { transform: scale(.98); }
+.pk-board .tile-ic { width: 36px; height: 36px; border-radius: 11px; }
+.pk-board .day-text { flex: 1 1 auto; }
+.pk-board .chev { flex: none; width: 18px; height: 18px; }
+[dir="rtl"] .pk-board .chev { transform: scaleX(-1); }
+.ic-gold { background: rgba(255, 197, 61, .14); color: var(--gold); }
+.pts[data-tier="pick"] span { color: var(--accent-2); }
 /* home: Pick the winners, first in Today — tonight's matchups, the first lock and your progress */
 .pk-home { all: unset; box-sizing: border-box; cursor: pointer; flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; row-gap: 10px;
   padding: 12px; border-radius: var(--r-lg); border: 1px solid rgba(255, 140, 70, .3); transition: transform .12s, border-color .12s;

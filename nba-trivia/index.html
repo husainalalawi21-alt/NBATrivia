@@ -229,6 +229,7 @@
     <section class="scr scr-picks">
       <header class="page-head"><h2 class="display h-lg">{{ L.picks.title }}</h2><sc-if value="{{ pkHasProgress }}"><span class="pill pill-time">{{ pkProgress }}</span></sc-if></header>
       <p class="muted pk-sub">{{ L.picks.sub }}</p>
+      <button class="pk-board" onClick="{{ pkOpenBoard }}"><span class="tile-ic ic-gold"><svg class="ic"><use href="#i-trophy"></use></svg></span><span class="day-text"><b>{{ L.picks.board_title }}</b><small>{{ pkBoardLine }}</small></span><svg class="ic chev"><use href="#i-chev"></use></svg></button>
       <div class="seg"><sc-for list="{{ pkDays }}" as="d" hint-placeholder-count="3"><button class="seg-btn" aria-selected="{{ d.on }}" onClick="{{ d.pick }}">{{ d.label }}</button></sc-for></div>
       <sc-if value="{{ pkGuest }}"><button class="note pk-guest" onClick="{{ goAuthEmail }}">{{ L.picks.sign_up }}</button></sc-if>
       <sc-if value="{{ pkHasError }}"><div class="note note-warn">{{ pkError }}</div></sc-if>
@@ -497,7 +498,7 @@
       <div class="seg"><sc-for list="{{ boardScopes }}" as="b" hint-placeholder-count="2"><button class="seg-btn" aria-selected="{{ b.on }}" onClick="{{ b.pick }}">{{ b.label }}</button></sc-for></div>
       <div class="chips"><sc-for list="{{ boardGames }}" as="g" hint-placeholder-count="8"><button class="chip-btn" aria-pressed="{{ g.on }}" onClick="{{ g.pick }}">{{ g.label }}</button></sc-for></div>
       <div class="chips"><sc-for list="{{ boardPeriods }}" as="p" hint-placeholder-count="3"><button class="chip-btn" aria-pressed="{{ p.on }}" onClick="{{ p.pick }}">{{ p.label }}</button></sc-for></div>
-      <sc-if value="{{ showPointsLegend }}"><div class="pts-legend"><small>{{ L.ranks.per_answer }}</small><sc-for list="{{ pointsLegend }}" as="x" hint-placeholder-count="6"><span class="pts" data-tier="{{ x.tier }}"><span>{{ x.label }}</span><b>{{ x.pts }}</b></span></sc-for><sc-if value="{{ showPenaltyNote }}"><small class="pts-note">{{ L.ranks.penalty_note }}</small></sc-if></div></sc-if>
+      <sc-if value="{{ showPointsLegend }}"><div class="pts-legend"><small>{{ ptsLegendTitle }}</small><sc-for list="{{ pointsLegend }}" as="x" hint-placeholder-count="6"><span class="pts" data-tier="{{ x.tier }}"><span>{{ x.label }}</span><b>{{ x.pts }}</b></span></sc-for><sc-if value="{{ showPenaltyNote }}"><small class="pts-note">{{ L.ranks.penalty_note }}</small></sc-if></div></sc-if>
       <sc-if value="{{ boardLoadingNow }}"><div class="board-list"><sc-for list="{{ skeleton }}" as="k" hint-placeholder-count="6"><div class="brow skel"></div></sc-for></div></sc-if>
       <sc-if value="{{ boardNone }}">
         <div class="empty">

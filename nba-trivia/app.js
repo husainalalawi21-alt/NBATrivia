@@ -320,6 +320,7 @@ export class App extends Logic {
   usDate(offsetDays = 0) { return new Date(Date.now() + offsetDays * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); }
   async openPicks(date = this.usDate()) {
     this.setState({ screen: 'picks', picksDate: date, picksLoading: true, picksError: '' });
+    cloud.picksBoard('all', null, 100).then(top => this.setState({ pkTop: top }));   // the leaderboard card
     const rows = await cloud.gameDay(date);
     if (this.state.picksDate === date) this.setState({ picksDay: rows || [], picksLoading: false, picksError: rows ? '' : 'offline' });
   }
@@ -955,6 +956,11 @@ export class App extends Logic {
           return { open: yes(PK.isOpen(g)), picked: yes(!!g.my_pick), v: side(g.visitor_id, g.visitor_abbr), h: side(g.home_id, g.home_abbr) }; };
         return {
           atPicks: sc === 'picks', openPicks: () => this.openPicks(),
+          // the picks leaderboard: your place, else the leader's (all time); opens Ranks on it
+          pkBoardLine: (() => { const top = s.pkTop || [], uid = s.user && s.user.id, me = uid && top.find(r => r.user_id === uid), lead = top[0];
+            return me ? t_('picks.board_me', { rank: me.rank, pts: this.fmt(Number(me.value)) })
+              : lead ? t_('picks.board_lead', { name: '\u2066@' + lead.username + '\u2069', pts: this.fmt(Number(lead.value)) }) : L.picks.board_empty; })(),
+          pkOpenBoard: () => { this.setState({ screen: 'board', boardGame: 'picks', period: 'All time' }); this.onEnter('board'); },
           pkDays: [-1, 0, 1].map(o => { const d = this.usDate(o); return { label: new Date(d + 'T12:00:00Z').toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }), on: yes(s.picksDate === d), pick: () => this.openPicks(d) }; }),
           pkRows: rows, pkHasRows: rows.length > 0, pkNone: !s.picksLoading && !rows.length, pkLoading: !!s.picksLoading && !rows.length,
           pkProgress: rows.length && a ? t_('picks.progress', { n: picked, total: rows.length }) : '', pkHasProgress: !!(rows.length && a),
@@ -1057,11 +1063,13 @@ export class App extends Logic {
 
       // ── ranks ──
       boardCaption: s.boardGame === 'streak' ? L.ranks.caption_streak : s.boardGame === 'picks' ? L.ranks.caption_picks : L.ranks.caption,
-      showPointsLegend: !['streak', 'picks'].includes(s.boardGame), showPenaltyNote: ['all', 'buzz'].includes(s.boardGame),
+      showPointsLegend: s.boardGame !== 'streak', ptsLegendTitle: s.boardGame === 'picks' ? L.ranks.per_game : L.ranks.per_answer, showPenaltyNote: ['all', 'buzz'].includes(s.boardGame),
       // the main board (every game) and one per game
-      boardGames: [['all', L.ranks.all_games], ['streak', L.modes.streak], ['team', L.modes.team], ['buzz', L.modes.buzz], ['crossover', L.modes.crossover], ['picks', L.modes.picks], ['daily', L.modes.daily], ['wai', L.modes.wai], ['h2h', L.nav.battles]]
+      boardGames: [['all', L.ranks.all_games], ['streak', L.modes.streak], ['picks', L.modes.picks], ['team', L.modes.team], ['buzz', L.modes.buzz], ['crossover', L.modes.crossover], ['daily', L.modes.daily], ['wai', L.modes.wai], ['h2h', L.nav.battles]]
         .map(([g, label]) => ({ label, on: yes(s.boardGame === g), pick: () => { this.setState({ boardGame: g }); this.refreshBoard(); } })),
-      pointsLegend: ['easy', 'medium', 'hard', 'hardest', 'hall_of_fame', 'goat'].map(tier => ({ tier, label: SHORT[tier] || LABEL[tier], pts: this.fmt(eng ? eng.TIER_POINTS[tier] : 0) })),
+      pointsLegend: s.boardGame === 'picks'
+        ? [['winner', ''], ['exact', '+'], ['close', '+']].map(([k, pre]) => ({ tier: 'pick', label: L.ranks['picks_' + k], pts: '\u2066' + pre + this.fmt(PK.POINTS[k]) + '\u2069' }))
+        : ['easy', 'medium', 'hard', 'hardest', 'hall_of_fame', 'goat'].map(tier => ({ tier, label: SHORT[tier] || LABEL[tier], pts: this.fmt(eng ? eng.TIER_POINTS[tier] : 0) })),
       boardScopes: [[L.ranks.global, 'Global'], [L.ranks.your_team, 'Your Team']].map(([label, x]) => ({ label, on: yes(s.scope === x), pick: () => { this.setState({ scope: x }); this.refreshBoard(); } })),
       boardPeriods: ['Today', 'Week', 'All time'].map(x => ({ label: L.ranks[{ Today: 'today', Week: 'week', 'All time': 'all' }[x]], on: yes(s.period === x), pick: () => { this.setState({ period: x }); this.refreshBoard(); } })),
       boardLoadingNow: !!s.boardLoading && !boardRows.length, skeleton: [1, 2, 3, 4, 5, 6],
@@ -1069,8 +1077,8 @@ export class App extends Logic {
       boardNone: !s.boardLoading && !boardRows.length,
       boardNoneTitle: s.scope === 'Your Team' && !t ? L.ranks.pick_first : L.ranks.nobody,
       boardNoneLine: s.scope === 'Your Team' && !t ? L.ranks.pick_line : L.ranks[(s.boardGame === 'streak' ? 'none_streak_' : s.boardGame === 'picks' ? 'none_picks_' : 'none_points_') + ({ Today: 'today', Week: 'week' }[s.period] || 'all')],
-      boardNoneCta: s.scope === 'Your Team' && !t ? L.ranks.choose_team : s.boardGame === 'team' && t ? t_('ranks.play_team', { team: tn(t) }) : L.ranks.play_streak,
-      boardNoneAction: () => s.scope === 'Your Team' && !t ? changeTeam() : s.boardGame === 'team' && t ? this.startRun('team') : this.startRun('streak'),
+      boardNoneCta: s.scope === 'Your Team' && !t ? L.ranks.choose_team : s.boardGame === 'picks' ? L.ranks.picks_cta : s.boardGame === 'team' && t ? t_('ranks.play_team', { team: tn(t) }) : L.ranks.play_streak,
+      boardNoneAction: () => s.scope === 'Your Team' && !t ? changeTeam() : s.boardGame === 'picks' ? this.openPicks() : s.boardGame === 'team' && t ? this.startRun('team') : this.startRun('streak'),
       myRank: (() => { const me = boardRows.find(x => x.me); return me ? me.rank : '—'; })(),
       myRankSub: a ? this.at(a.username) : L.ranks.sign_up_ranked,
       myRankValue: (() => { const me = boardRows.find(x => x.me); return me ? me.value : '—'; })(),

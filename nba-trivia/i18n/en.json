@@ -258,7 +258,12 @@
   "caption_picks": "Points from your predictions",
   "none_picks_today": "No picks graded today yet. The top spot is open.",
   "none_picks_week": "No picks graded this week yet. The top spot is open.",
-  "none_picks_all": "No picks graded yet. The top spot is open."
+  "none_picks_all": "No picks graded yet. The top spot is open.",
+  "per_game": "Per game",
+  "picks_winner": "Winner",
+  "picks_exact": "Exact",
+  "picks_close": "Close",
+  "picks_cta": "Pick tonight's games"
  },
  "hub": {
   "your_team": "Your team",
@@ -512,6 +517,10 @@
   "home_done": "Tonight's games are over · see your points",
   "home_tomorrow": "No games today · {{n}} tomorrow",
   "home_none": "No games coming up",
-  "home_idle": "Pick the winners and the final scores"
+  "home_idle": "Pick the winners and the final scores",
+  "board_title": "Picks leaderboard",
+  "board_me": "You're #{{rank}} · {{pts}} pts",
+  "board_lead": "Leader: {{name}} · {{pts}} pts",
+  "board_empty": "The first points come in after tonight's finals"
  }
 }
