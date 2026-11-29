@@ -161,7 +161,7 @@
 
   <!-- ═══ HOME ═══ -->
   <sc-if value="{{ atHome }}" hint-placeholder-val="{{ false }}">
-    <section class="scr scr-home">
+    <section class="scr scr-home" data-tonight="{{ showTonight }}">
       <header class="topbar h-top">
         <button class="me" onClick="{{ goProfile }}">
           <span class="avatar" data-member="{{ isMember }}">{{ avatarInitial }}</span>
@@ -171,7 +171,7 @@
         <sc-if value="{{ isGuest }}"><button class="pill pill-cta" onClick="{{ goAuthEmail }}">{{ L.common.sign_up }}</button></sc-if>
       </header>
 
-      <div class="h-msgs"><sc-if value="{{ poolExhausted }}"><div class="note">{{ exhaustedMsg }}</div></sc-if><sc-if value="{{ hasInbox }}"><button class="inbox" onClick="{{ openInbox }}"><span class="avatar sm">{{ inboxInitial }}</span><span class="grow"><b>{{ inboxTitle }}</b><small>{{ inboxSub }}</small></span><span class="pill pill-cta">{{ L.common.play }}</span></button></sc-if></div>
+      <div class="h-msgs"><sc-if value="{{ poolExhausted }}"><div class="note">{{ exhaustedMsg }}</div></sc-if><sc-if value="{{ showTonight }}"><button class="pk-banner" onClick="{{ openPicks }}"><span class="tile-ic ic-pk"><svg class="ic"><use href="#i-ball"></use></svg></span><span class="grow pk-line"><b>{{ tonightTitle }}</b><small>{{ tonightSub }}</small></span><svg class="ic chev"><use href="#i-chev"></use></svg></button></sc-if><sc-if value="{{ hasInbox }}"><button class="inbox" onClick="{{ openInbox }}"><span class="avatar sm">{{ inboxInitial }}</span><span class="grow"><b>{{ inboxTitle }}</b><small>{{ inboxSub }}</small></span><span class="pill pill-cta">{{ L.common.play }}</span></button></sc-if></div>
 
       <button class="hero h-hero" onClick="{{ startStreak }}">
         <div class="hero-top"><span class="chip chip-fire"><svg class="ic"><use href="#i-flame"></use></svg>{{ L.modes.streak }}</span><span class="hero-best">{{ heroBest }}</span></div>
@@ -209,6 +209,39 @@
           </sc-for>
         </div>
       </div>
+    </section>
+  </sc-if>
+
+  <!-- ═══ PICK THE WINNERS ═══ -->
+  <sc-if value="{{ atPicks }}" hint-placeholder-val="{{ false }}">
+    <section class="scr scr-picks">
+      <header class="topbar"><button class="back" onClick="{{ goHome }}" aria-label="{{ L.common.back }}"><svg class="ic"><use href="#i-back"></use></svg>{{ L.common.home }}</button><span class="pill pill-time">{{ pkProgress }}</span></header>
+      <div class="pk-head"><h2 class="display h-lg">{{ L.picks.title }}</h2><p class="muted">{{ L.picks.sub }}</p></div>
+      <div class="seg"><sc-for list="{{ pkDays }}" as="d" hint-placeholder-count="3"><button class="seg-btn" aria-selected="{{ d.on }}" onClick="{{ d.pick }}">{{ d.label }}</button></sc-for></div>
+      <sc-if value="{{ pkGuest }}"><button class="note pk-guest" onClick="{{ goAuthEmail }}">{{ L.picks.sign_up }}</button></sc-if>
+      <sc-if value="{{ pkHasError }}"><div class="note note-warn">{{ pkError }}</div></sc-if>
+      <div class="pk-list">
+        <sc-if value="{{ pkLoading }}"><sc-for list="{{ skeleton }}" as="k" hint-placeholder-count="4"><div class="brow skel pk-skel"></div></sc-for></sc-if>
+        <sc-if value="{{ pkNone }}"><div class="empty"><span class="empty-ic"><svg class="ic"><use href="#i-ball"></use></svg></span><p>{{ L.picks.none }}</p></div></sc-if>
+        <sc-for list="{{ pkRows }}" as="g" hint-placeholder-count="5">
+          <div class="pk-game" data-state="{{ g.state }}">
+            <div class="pk-when"><span>{{ g.when }}</span><sc-if value="{{ g.open }}"><small>{{ L.picks.tap }}</small></sc-if></div>
+            <div class="pk-teams">
+              <sc-for list="{{ g.sides }}" as="t" hint-placeholder-count="2">
+                <button class="pk-team" data-state="{{ t.state }}" onClick="{{ t.pick }}" disabled="{{ t.disabled }}">
+                  <span class="tchip" style="{{ t.chip }}">{{ t.abbr }}</span>
+                  <span class="pk-name"><b>{{ t.name }}</b><small>{{ t.record }}</small></span>
+                  <sc-if value="{{ g.showSplit }}"><span class="pk-pct">{{ t.pct }}</span></sc-if>
+                  <sc-if value="{{ t.hasScore }}"><b class="pk-score">{{ t.score }}</b></sc-if>
+                  <span class="pk-mark"><sc-if value="{{ t.isRight }}"><svg class="ic"><use href="#i-check"></use></svg></sc-if><sc-if value="{{ t.isWrong }}"><svg class="ic"><use href="#i-close"></use></svg></sc-if><sc-if value="{{ t.isPicked }}"><svg class="ic"><use href="#i-check"></use></svg></sc-if></span>
+                </button>
+              </sc-for>
+            </div>
+            <sc-if value="{{ g.showSplit }}"><div class="pk-split">{{ g.splitLabel }}</div></sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <p class="fine center">{{ L.picks.times }}</p>
     </section>
   </sc-if>
 

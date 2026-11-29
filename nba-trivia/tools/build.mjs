@@ -332,7 +332,9 @@ if (LOAD) {
   const GC = ['id', 'season', 'game_date', 'postseason', 'status', 'period', 'postponed', 'home_team_id', 'visitor_team_id', 'home_score', 'visitor_score'];
   for (let i = 0; i < games.length; i += 3000) {
     await query(`insert into public.games (${GC.join(', ')}) select ${GC.join(', ')} from jsonb_populate_recordset(null::public.games, $J$${JSON.stringify(games.slice(i, i + 3000))}$J$::jsonb)
-      on conflict (id) do update set ${GC.slice(1).map(c => `${c} = excluded.${c}`).join(', ')}, updated_at = now()`);
+      on conflict (id) do update set ${GC.slice(1).map(c => `${c} = excluded.${c}`).join(', ')}, updated_at = now()
+      -- the download may be older than the database: never turn a finished game back into an unplayed one
+      where public.games.status is distinct from 'Final' or excluded.status = 'Final'`);
     process.stdout.write(`\rgames ${Math.min(i + 3000, games.length)} / ${games.length}`);
   }
   console.log();

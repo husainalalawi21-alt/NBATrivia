@@ -73,8 +73,9 @@ export class App extends Logic {
     if (code) this.redeem(code.toUpperCase());
     this.flushPendingStart();
     this.refreshRanks();
+    this.refreshTonight();
     this._clock = setInterval(() => { const r = this.state.run; if (this.state.screen === 'game' && r && r.answered === null) this.tick(); }, 60);
-    this._minute = setInterval(() => { if (['home', 'play', 'xo', 'xo-intro'].includes(this.state.screen)) this.forceUpdate(); }, 30000);
+    this._minute = setInterval(() => { if (['home', 'play', 'xo', 'xo-intro', 'picks'].includes(this.state.screen)) this.forceUpdate(); }, 30000);
     // Fair play: leaving the game during a run ends it — the tab or app hidden
     // (another tab, another app, phone locked) at once; focus elsewhere (another
     // window, the browser's tools) after 2 seconds, so a stray click doesn't count.
@@ -181,7 +182,7 @@ export class App extends Logic {
     if (s.scope === 'Your Team' && !team) return this.setState({ board: [], boardLoading: false });
     this.setState({ boardLoading: true });
     const game = s.boardGame === 'all' ? null : s.boardGame;
-    const key = s.scope + s.period + s.boardGame, rows = game === 'streak' ? await cloud.streakBoard(period, team, 50) : await cloud.pointsBoard(period, game, team, 50);
+    const key = s.scope + s.period + s.boardGame, rows = game === 'streak' ? await cloud.streakBoard(period, team, 50) : game === 'picks' ? await cloud.picksBoard(period, team, 50) : await cloud.pointsBoard(period, game, team, 50);
     if (this.state.scope + this.state.period + this.state.boardGame === key) this.setState({ board: rows, boardLoading: false });
   }
   // Team names in the player's language (the Arabic file carries [city, nickname] per team).
@@ -312,6 +313,32 @@ export class App extends Logic {
     const [mode, opts] = this._startWhenReady;
     if ((mode === 'daily' || mode === 'h2h' || (opts && opts.challenge)) && !this._bankComplete) return;
     const [m, o] = this._startWhenReady; this._startWhenReady = null; this.startRun(m, o);
+  }
+  // ── Pick the winners ──
+  // NBA game days are US dates; the games show at the player's own local time.
+  usDate(offsetDays = 0) { return new Date(Date.now() + offsetDays * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); }
+  async openPicks(date = this.usDate()) {
+    this.setState({ screen: 'picks', picksDate: date, picksLoading: true, picksError: '' });
+    const rows = await cloud.gameDay(date);
+    if (this.state.picksDate === date) this.setState({ picksDay: rows || [], picksLoading: false, picksError: rows ? '' : 'offline' });
+  }
+  // Tonight's games for the home banner (checked at most every 10 minutes).
+  async refreshTonight() {
+    if (this._tonightAt && Date.now() - this._tonightAt < 6e5) return;
+    this._tonightAt = Date.now();
+    const rows = await cloud.gameDay(this.usDate());
+    this.setState({ tonight: rows ? { games: rows.length, open: rows.filter(g => g.open).length, picked: rows.filter(g => g.my_pick).length } : null });
+  }
+  async pick(g, teamId) {
+    if (!this.state.account) return this.setState({ screen: 'auth', authMode: 'register', reg: true, authFrom: 'picks', authErrs: [{ k: 'errors.picks_sign_in' }] });
+    if (!g.open || g.my_pick === teamId) return;
+    const before = this.state.picksDay, was = g.my_pick;
+    const swap = rows => rows.map(x => x.game_id !== g.game_id ? x : { ...x, my_pick: teamId, picks: x.picks + (was ? 0 : 1),
+      home_picks: x.home_picks + (teamId === x.home_id ? 1 : 0) - (was === x.home_id ? 1 : 0) });
+    this.setState({ picksDay: swap(before), picksError: '' }); this.buzz(12);
+    const res = await cloud.makePick(g.game_id, teamId);
+    if (res.error) this.setState({ picksDay: before, picksError: res.error });
+    else { this._tonightAt = 0; this.refreshTonight(); }
   }
   // Crossover: each person's own three players a day — by account, or by a
   // random code kept on this device for guests (it never leaves the device).
@@ -510,6 +537,7 @@ export class App extends Logic {
   onEnter(screen) {
     if (this.state.poolExhausted) this.setState({ poolExhausted: false });
     if (screen === 'board') this.refreshBoard();
+    if (screen === 'home') this.refreshTonight();
     if (screen === 'h2h' || screen === 'profile') this.refreshChallenges();
     if (screen === 'home') this.refreshRanks();
   }
@@ -537,7 +565,8 @@ export class App extends Logic {
     return (s.board || []).map(b => {
       const rank = Number(b.rank), tm = b.favorite_team ? T.teamById(b.favorite_team) : null, stage = streak ? stageOf(Number(b.value)) : null;
       return { rank: String(rank), medal: rank <= 3 ? String(rank) : false, top: rank <= 3, name: this.at(b.username), initial: String(b.username).slice(0, 1).toUpperCase(),
-        team: tm ? this.teamFull(tm) : t('ranks.no_team'), value: this.fmt(Number(b.value)), me: b.user_id === uid,
+        team: tm ? this.teamFull(tm) : t('ranks.no_team'), me: b.user_id === uid,
+        value: s.boardGame === 'picks' ? '\u2066' + `${Number(b.value)}–${Number(b.misses || 0)}` + '\u2069' : this.fmt(Number(b.value)),
         hasStage: !!stage, tier: stage || '', stage: stage ? tiers[stage] : '' };
     });
   }
@@ -728,7 +757,7 @@ export class App extends Logic {
     const confetti = Array.from({ length: 28 }, (_, i) => `left:${(i * 37) % 100}%;background:${CONF[i % CONF.length]};animation-delay:${(i % 7) * 0.12}s;transform:rotate(${i * 29}deg)`);
 
     const navDefs = [[L.nav.home, 'home', '#i-home'], [L.nav.battles, 'h2h', '#i-swords'], [L.nav.ranks, 'board', '#i-trophy'], [L.nav.profile, 'profile', '#i-user']];
-    const tabOf = { home: 'home', play: 'home', xo: 'home', 'xo-intro': 'home', delete: 'profile', result: 'home', share: 'home', teamhub: 'home', teampick: 'home', h2h: 'h2h', 'h2h-intro': 'h2h', 'h2h-made': 'h2h', 'h2h-result': 'h2h', board: 'board', profile: 'profile', username: 'profile', admin: 'profile' };
+    const tabOf = { home: 'home', play: 'home', xo: 'home', 'xo-intro': 'home', picks: 'home', delete: 'profile', result: 'home', share: 'home', teamhub: 'home', teampick: 'home', h2h: 'h2h', 'h2h-intro': 'h2h', 'h2h-made': 'h2h', 'h2h-result': 'h2h', board: 'board', profile: 'profile', username: 'profile', admin: 'profile' };
     const nav = navDefs.map(([label, target, icon]) => ({ label, icon, current: tabOf[sc] === target ? 'page' : false,
       badge: target === 'h2h' && inbox.length > 0, badgeCount: inbox.length,
       pick: () => { this.setState({ screen: target, reg: false, hubFrom: 'home', copied: false, h2hError: '' }); this.onEnter(target); } }));
@@ -823,6 +852,41 @@ export class App extends Logic {
       xoSub: xoPlayedCount === 3 ? L.home.xo_done : xoPlayedCount ? t_('home.xo_played', { n: xoPlayedCount }) : L.home.xo_sub,
       xoDots: xoLevels.map(x => ({ level: x.level, label: L.tiers_short[x.level] || x.label, state: x.perfect ? 'perfect' : x.done ? 'played' : 'new' })),
       openXo: () => this.setState({ screen: 'xo' }),
+      // ── pick the winners ──
+      ...(() => {
+        const loc = lang === 'ar' ? 'ar-u-nu-latn' : 'en-US', iso2 = x => '\u2066' + x + '\u2069';
+        const teamName = abbr => { const tm = T && T.teamById(String(abbr || '').toLowerCase()); return tm ? tn(tm) : abbr; };
+        const timeOf = tip => tip ? new Date(tip).toLocaleString(loc, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+        const liveOf = st => { const m = /^(\d)(?:st|nd|rd|th) Qtr$/.exec(st || ''); return m ? L.picks.live + ' · ' + t_('picks.quarter', { n: m[1] }) : /half/i.test(st || '') ? L.picks.live + ' · ' + L.picks.half : L.picks.live; };
+        const day = s.picksDay || [], picked = day.filter(g => g.my_pick).length;
+        const rows = day.map(g => {
+          const final = g.status === 'Final', live = !final && !g.open && !g.postponed;
+          const winner = final ? (g.home_score > g.visitor_score ? g.home_id : g.visitor_id) : null;
+          const homePct = g.picks ? Math.round(g.home_picks / g.picks * 100) : 50;
+          const side = (id, abbr, score, w, l, pct) => { const state = final && g.my_pick === id ? (winner === id ? 'right' : 'wrong') : g.my_pick === id ? 'picked' : final && winner === id ? 'won' : 'idle';
+            return { name: teamName(abbr), abbr, chip: chipFor(String(abbr).toLowerCase()), record: iso2(`${w}–${l}`),
+              hasScore: final || live, score: String(score), pct: pct + '%', disabled: !g.open, state,
+              isRight: state === 'right', isWrong: state === 'wrong', isPicked: state === 'picked', pick: () => this.pick(g, id) }; };
+          return { when: g.postponed ? L.picks.postponed : final ? L.picks.final : live ? liveOf(g.status) : timeOf(g.tip),
+            state: final ? 'final' : live ? 'live' : g.open ? 'open' : 'locked',
+            open: !!g.open,
+            sides: [side(g.visitor_id, g.visitor_abbr, g.visitor_score, g.visitor_w, g.visitor_l, 100 - homePct),
+                    side(g.home_id, g.home_abbr, g.home_score, g.home_w, g.home_l, homePct)],
+            showSplit: g.picks > 0 && (!!g.my_pick || !g.open), splitLabel: t_('picks.fans', { n: g.picks }) };
+        });
+        const tn8 = s.tonight;
+        return {
+          atPicks: sc === 'picks', openPicks: () => this.openPicks(),
+          pkDays: [-1, 0, 1].map(o => { const d = this.usDate(o); return { label: new Date(d + 'T12:00:00Z').toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }), on: yes(s.picksDate === d), pick: () => this.openPicks(d) }; }),
+          pkRows: rows, pkHasRows: rows.length > 0, pkNone: !s.picksLoading && !rows.length, pkLoading: !!s.picksLoading && !rows.length,
+          pkProgress: rows.length && a ? t_('picks.progress', { n: picked, total: rows.length }) : '',
+          pkHasError: !!s.picksError, pkError: s.picksError === 'offline' ? L.picks.error : (s.picksError || ''),
+          pkGuest: !a,
+          showTonight: !!(tn8 && tn8.open > 0 && (sc === 'home' || sc === 'play')),
+          tonightTitle: tn8 ? t_('picks.banner', { n: tn8.games }) : '',
+          tonightSub: tn8 && tn8.picked ? t_('picks.banner_picked', { n: tn8.picked, total: tn8.games }) : L.picks.banner_sub
+        };
+      })(),
       // ── crossover ──
       atXo: sc === 'xo', atXoIntro: sc === 'xo-intro',
       xoLevels, xoNewIn: t_('xo.new_in', { time: timeLeft }),
@@ -912,10 +976,10 @@ export class App extends Logic {
       copyShare: () => { navigator.clipboard && navigator.clipboard.writeText(this.shareText()); this.setState({ copied: true }); },
 
       // ── ranks ──
-      boardCaption: s.boardGame === 'streak' ? L.ranks.caption_streak : L.ranks.caption,
-      showPointsLegend: s.boardGame !== 'streak', showPenaltyNote: ['all', 'buzz'].includes(s.boardGame),
+      boardCaption: s.boardGame === 'streak' ? L.ranks.caption_streak : s.boardGame === 'picks' ? L.ranks.caption_picks : L.ranks.caption,
+      showPointsLegend: !['streak', 'picks'].includes(s.boardGame), showPenaltyNote: ['all', 'buzz'].includes(s.boardGame),
       // the main board (every game) and one per game
-      boardGames: [['all', L.ranks.all_games], ['streak', L.modes.streak], ['team', L.modes.team], ['buzz', L.modes.buzz], ['crossover', L.modes.crossover], ['daily', L.modes.daily], ['wai', L.modes.wai], ['h2h', L.nav.battles]]
+      boardGames: [['all', L.ranks.all_games], ['streak', L.modes.streak], ['team', L.modes.team], ['buzz', L.modes.buzz], ['crossover', L.modes.crossover], ['picks', L.modes.picks], ['daily', L.modes.daily], ['wai', L.modes.wai], ['h2h', L.nav.battles]]
         .map(([g, label]) => ({ label, on: yes(s.boardGame === g), pick: () => { this.setState({ boardGame: g }); this.refreshBoard(); } })),
       pointsLegend: ['easy', 'medium', 'hard', 'hardest', 'hall_of_fame', 'goat'].map(tier => ({ tier, label: SHORT[tier] || LABEL[tier], pts: this.fmt(eng ? eng.TIER_POINTS[tier] : 0) })),
       boardScopes: [[L.ranks.global, 'Global'], [L.ranks.your_team, 'Your Team']].map(([label, x]) => ({ label, on: yes(s.scope === x), pick: () => { this.setState({ scope: x }); this.refreshBoard(); } })),
@@ -924,7 +988,7 @@ export class App extends Logic {
       boardHasRows: boardRows.length > 0, boardRows,
       boardNone: !s.boardLoading && !boardRows.length,
       boardNoneTitle: s.scope === 'Your Team' && !t ? L.ranks.pick_first : L.ranks.nobody,
-      boardNoneLine: s.scope === 'Your Team' && !t ? L.ranks.pick_line : L.ranks[(s.boardGame === 'streak' ? 'none_streak_' : 'none_points_') + ({ Today: 'today', Week: 'week' }[s.period] || 'all')],
+      boardNoneLine: s.scope === 'Your Team' && !t ? L.ranks.pick_line : L.ranks[(s.boardGame === 'streak' ? 'none_streak_' : s.boardGame === 'picks' ? 'none_picks_' : 'none_points_') + ({ Today: 'today', Week: 'week' }[s.period] || 'all')],
       boardNoneCta: s.scope === 'Your Team' && !t ? L.ranks.choose_team : s.boardGame === 'team' && t ? t_('ranks.play_team', { team: tn(t) }) : L.ranks.play_streak,
       boardNoneAction: () => s.scope === 'Your Team' && !t ? changeTeam() : s.boardGame === 'team' && t ? this.startRun('team') : this.startRun('streak'),
       myRank: (() => { const me = boardRows.find(x => x.me); return me ? me.rank : '—'; })(),

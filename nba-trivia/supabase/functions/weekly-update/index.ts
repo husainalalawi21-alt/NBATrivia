@@ -8,6 +8,10 @@
 //   4. retires time-sensitive questions whose window has closed
 //   5. writes a row to public.sync_runs
 //
+// Called with {"scores": true} (public.run_scores_update(), every 20 minutes during
+// NBA game hours) it only refreshes the games from two days ago to tomorrow —
+// scores, status and tip-off times — so Pick the winners can be graded quickly.
+//
 // Secrets (Project Settings › Edge Functions › Secrets):
 //   BDONTLIE or BALLDONTLIE_API_KEY  the balldontlie key (either name; without one, the download is skipped)
 //   CRON_SECRET          must match the x-cron-secret header the schedule sends
@@ -78,6 +82,23 @@ Deno.serve(async req => {
   const now = new Date(), today = iso(now), season = seasonFor(now);
   const result: Record<string, unknown> = { season, today };
   let run: { id: number } | null = null;
+  const body = await req.json().catch(() => ({}));
+  // ── scores only: the last two days and tomorrow, one request ─────
+  if (body && body.scores) {
+    if (!BDL) return new Response(JSON.stringify({ skipped: 'no balldontlie key' }), { headers: { 'Content-Type': 'application/json' } });
+    try {
+      const from = iso(new Date(now.getTime() - 2 * 864e5)), to = iso(new Date(now.getTime() + 864e5));
+      const got = await bdl(`/games?start_date=${from}&end_date=${to}&per_page=100`);
+      const games: any[] = got.data || [];
+      if (games.length) await dbJson('games?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
+        body: JSON.stringify(games.map(g => ({ id: g.id, season: g.season, game_date: g.date.slice(0, 10), postseason: g.postseason, status: g.status, period: g.period,
+          postponed: !!g.postponed, home_team_id: g.home_team.id, visitor_team_id: g.visitor_team.id, home_score: g.home_team_score || 0, visitor_score: g.visitor_team_score || 0, updated_at: now.toISOString() }))) });
+      const finals = games.filter(g => g.status === 'Final').length;
+      return new Response(JSON.stringify({ scores: { from, to, games: games.length, finals } }), { headers: { 'Content-Type': 'application/json' } });
+    } catch (e) {
+      return new Response(JSON.stringify({ error: String(e).slice(0, 300) }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+    }
+  }
   try {
     [run] = await dbJson('sync_runs', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ source: 'weekly-update' }) });
     // ── 1. new games ───────────────────────────────────────────────

@@ -121,7 +121,8 @@
   "q20_desc": "Every level, one run",
   "wai_desc": "Guess from career clues",
   "crossover": "Crossover",
-  "crossover_desc": "Your players of the day"
+  "crossover_desc": "Your players of the day",
+  "picks": "Picks"
  },
  "home": {
   "playing_guest": "Playing as guest",
@@ -252,7 +253,11 @@
   "none_points_week": "No one has scored points this week. The top spot is open.",
   "none_points_all": "No one has scored points yet. The top spot is open.",
   "caption_streak": "Longest streak, and the level it reached",
-  "penalty_note": "In 24 Seconds or Less a wrong answer costs the same points."
+  "penalty_note": "In 24 Seconds or Less a wrong answer costs the same points.",
+  "caption_picks": "Right picks, then fewest misses",
+  "none_picks_today": "No picks graded today yet. The top spot is open.",
+  "none_picks_week": "No picks graded this week yet. The top spot is open.",
+  "none_picks_all": "No picks graded yet. The top spot is open."
  },
  "hub": {
   "your_team": "Your team",
@@ -406,7 +411,8 @@
   "rate_limit": "Too many attempts — wait a minute and try again",
   "no_battle": "No battle with that code",
   "no_code": "Could not create a code — try again",
-  "taken": "Already taken"
+  "taken": "Already taken",
+  "picks_sign_in": "Sign up to make picks — it takes ten seconds."
  },
  "milestones": {
   "3": "HEATING UP",
@@ -471,5 +477,24 @@
   "confirm": "Delete my account",
   "busy": "Deleting…",
   "error": "Couldn't delete the account — check your connection and try again."
+ },
+ "picks": {
+  "title": "Pick the winners",
+  "sub": "Pick who wins each game. Picks lock at tip-off.",
+  "times": "Times are in your time zone",
+  "progress": "You picked {{n}} of {{total}}",
+  "final": "Final",
+  "live": "Live",
+  "quarter": "Q{{n}}",
+  "half": "Halftime",
+  "postponed": "Postponed",
+  "fans": "How {{n}} players picked",
+  "none": "No games on this day.",
+  "sign_up": "Sign up to make your picks",
+  "banner": "{{n}} games tonight",
+  "banner_sub": "Pick the winners · picks lock at tip-off",
+  "banner_picked": "You picked {{n}} of {{total}}",
+  "error": "Couldn't load the games. Check your connection.",
+  "tap": "Tap the winner"
  }
 }

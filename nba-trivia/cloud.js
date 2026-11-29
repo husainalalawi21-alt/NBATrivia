@@ -199,6 +199,25 @@ export async function streakBoard(period = 'all', team = null, limit = 50) {
   return data || [];
 }
 
+// ── Pick the winners (migration 0013) ──────────────────────────────
+// The games of one US game day, with records, the player's pick and how everyone picked.
+export async function gameDay(date) {
+  if (!sb) return null;
+  const { data, error } = await sb.rpc('game_day', { p_date: date });
+  return error ? null : (data || []);
+}
+// Pick (or change) a winner; the server refuses once the game has tipped off.
+export async function makePick(game, team) {
+  if (!sb) return { error: 'offline' };
+  const { error } = await sb.rpc('make_pick', { p_game: game, p_team: team });
+  return error ? { error: msg(error) } : {};
+}
+export async function picksBoard(period = 'all', team = null, limit = 50) {
+  if (!sb) return [];
+  const { data } = await sb.rpc('picks_board', { p_period: period, p_team: team, p_limit: limit });
+  return data || [];
+}
+
 // ── head to head ───────────────────────────────────────────────────
 export async function createChallenge(row) {
   if (!sb) return { error: 'offline' };
