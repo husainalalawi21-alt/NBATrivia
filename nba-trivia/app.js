@@ -4,6 +4,7 @@
 import { Logic } from './dc.js';
 import * as cloud from './cloud.js';
 import { t, t as translate, strings, getLang, setLang, english } from './i18n.js';
+import * as PK from './data/picks.js';
 
 export class App extends Logic {
   state = {
@@ -75,7 +76,7 @@ export class App extends Logic {
     this.refreshRanks();
     this.refreshTonight();
     this._clock = setInterval(() => { const r = this.state.run; if (this.state.screen === 'game' && r && r.answered === null) this.tick(); }, 60);
-    this._minute = setInterval(() => { if (['home', 'play', 'xo', 'xo-intro', 'picks'].includes(this.state.screen)) this.forceUpdate(); }, 30000);
+    this._minute = setInterval(() => { if (['home', 'play', 'xo', 'xo-intro', 'picks', 'pk-game'].includes(this.state.screen)) this.forceUpdate(); }, 30000);
     // Fair play: leaving the game during a run ends it — the tab or app hidden
     // (another tab, another app, phone locked) at once; focus elsewhere (another
     // window, the browser's tools) after 2 seconds, so a stray click doesn't count.
@@ -333,12 +334,72 @@ export class App extends Logic {
     if (!this.state.account) return this.setState({ screen: 'auth', authMode: 'register', reg: true, authFrom: 'picks', authErrs: [{ k: 'errors.picks_sign_in' }] });
     if (!g.open || g.my_pick === teamId) return;
     const before = this.state.picksDay, was = g.my_pick;
-    const swap = rows => rows.map(x => x.game_id !== g.game_id ? x : { ...x, my_pick: teamId, picks: x.picks + (was ? 0 : 1),
+    // A predicted score follows the new winner (the server flips it the same way).
+    const flip = my => my && my.home != null && my.visitor != null && (my.home > my.visitor) !== (teamId === g.home_id) ? { ...my, home: my.visitor, visitor: my.home, team: teamId } : my && { ...my, team: teamId };
+    const swap = rows => rows.map(x => x.game_id !== g.game_id ? x : { ...x, my_pick: teamId, my: flip(x.my), picks: x.picks + (was ? 0 : 1),
       home_picks: x.home_picks + (teamId === x.home_id ? 1 : 0) - (was === x.home_id ? 1 : 0) });
     this.setState({ picksDay: swap(before), picksError: '' }); this.buzz(12);
     const res = await cloud.makePick(g.game_id, teamId);
     if (res.error) this.setState({ picksDay: before, picksError: res.error });
     else { this._tonightAt = 0; this.refreshTonight(); }
+  }
+  // One game's predictions: winner, final score, the three game leaders and the
+  // top scorer's points. A score decides the winner (the higher one).
+  openGame(g) {
+    if (!this.state.account && g.open) return this.setState({ screen: 'auth', authMode: 'register', reg: true, authFrom: 'picks', authErrs: [{ k: 'errors.picks_sign_in' }] });
+    const my = g.my || {};
+    const draft = { team: g.my_pick || null, home: my.home ?? null, visitor: my.visitor ?? null, pts: my.pts || null, reb: my.reb || null, ast: my.ast || null, top: my.top ?? null };
+    this.setState({ screen: 'pk-game', pgId: g.game_id, pgDraft: draft, pgSheet: null, pgError: '', pgSaving: false });
+    if (g.open) this.loadPlayers(g.game_id);
+  }
+  async loadPlayers(id) {
+    const have = this.state.pgPlayers || {};
+    if (have[id]) return;
+    this.setState({ pgPlayers: { ...have, [id]: 'loading' } });
+    const rows = await cloud.gamePlayers(id);
+    this.setState({ pgPlayers: { ...(this.state.pgPlayers || {}), [id]: rows || null } });
+  }
+  pgEdit(change) {
+    const d = { ...this.state.pgDraft, ...change };
+    if (d.home != null && d.visitor != null && d.home !== d.visitor) { const g = this.pgGame(); if (g) d.team = d.home > d.visitor ? g.home_id : g.visitor_id; }
+    this.setState({ pgDraft: d, pgError: '' });
+  }
+  pgTeam(id) {
+    const g = this.pgGame(), d = this.state.pgDraft; if (!g || !g.open) return;
+    const flip = d.home != null && d.visitor != null && (d.home > d.visitor) !== (id === g.home_id);
+    this.setState({ pgDraft: { ...d, team: id, ...(flip ? { home: d.visitor, visitor: d.home } : {}) }, pgError: '' });
+  }
+  pgGame() { return (this.state.picksDay || []).find(x => x.game_id === this.state.pgId) || null; }
+  // − / + on a score: the first tap starts both teams at a typical NBA score (your winner a few points ahead).
+  pgStep(side, by) {
+    const g = this.pgGame(), d = this.state.pgDraft; if (!g || !g.open) return;
+    if (d.home == null || d.visitor == null) {
+      const homeWins = d.team ? d.team === g.home_id : side === 'home';
+      return this.pgEdit({ home: homeWins ? 114 : 109, visitor: homeWins ? 109 : 114 });
+    }
+    this.pgEdit({ [side]: Math.max(40, Math.min(200, d[side] + by)) });
+  }
+  pgTyped(side, v) {
+    const n = parseInt(String(v).replace(/[^\d٠-٩]/g, '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)), 10);
+    const d = this.state.pgDraft, other = side === 'home' ? 'visitor' : 'home';
+    if (side === 'top') return this.pgEdit({ top: Number.isFinite(n) ? Math.min(99, n) : null });
+    this.pgEdit({ [side]: Number.isFinite(n) ? Math.min(200, n) : null, ...(d[other] == null && Number.isFinite(n) ? { [other]: n } : {}) });
+  }
+  pgTopStep(by) { const g = this.pgGame(), d = this.state.pgDraft; if (!g || !g.open) return; this.pgEdit({ top: d.top == null ? 30 : Math.max(5, Math.min(99, d.top + by)) }); }
+  async pgSave() {
+    const g = this.pgGame(), d = this.state.pgDraft;
+    if (!g || !g.open || this.state.pgSaving) return;
+    if (d.home != null && d.visitor != null && d.home === d.visitor) return this.setState({ pgError: 'tie' });
+    if (!d.team) return this.setState({ pgError: 'winner' });
+    this.setState({ pgSaving: true, pgError: '' });
+    const res = await cloud.savePrediction(g.game_id, d);
+    if (res.error) return this.setState({ pgSaving: false, pgError: res.error });
+    const players = (this.state.pgPlayers || {})[g.game_id], people = { ...(g.people || {}) };
+    if (Array.isArray(players)) for (const k of ['pts', 'reb', 'ast']) { const p = players.find(x => x.player_id === d[k]); if (p) people[p.player_id] = { name: p.name, abbr: p.abbr }; }
+    const was = g.my_pick;
+    this.setState({ pgSaving: false, picksDay: (this.state.picksDay || []).map(x => x.game_id !== g.game_id ? x : { ...x, my_pick: d.team, my: { ...d }, people,
+      picks: x.picks + (was ? 0 : 1), home_picks: x.home_picks + (d.team === x.home_id ? 1 : 0) - (was === x.home_id ? 1 : 0) }) });
+    this.buzz(12); this._tonightAt = 0; this.refreshTonight();
   }
   // Crossover: each person's own three players a day — by account, or by a
   // random code kept on this device for guests (it never leaves the device).
@@ -757,7 +818,7 @@ export class App extends Logic {
     const confetti = Array.from({ length: 28 }, (_, i) => `left:${(i * 37) % 100}%;background:${CONF[i % CONF.length]};animation-delay:${(i % 7) * 0.12}s;transform:rotate(${i * 29}deg)`);
 
     const navDefs = [[L.nav.home, 'home', '#i-home'], [L.nav.battles, 'h2h', '#i-swords'], [L.nav.ranks, 'board', '#i-trophy'], [L.nav.profile, 'profile', '#i-user']];
-    const tabOf = { home: 'home', play: 'home', xo: 'home', 'xo-intro': 'home', picks: 'home', delete: 'profile', result: 'home', share: 'home', teamhub: 'home', teampick: 'home', h2h: 'h2h', 'h2h-intro': 'h2h', 'h2h-made': 'h2h', 'h2h-result': 'h2h', board: 'board', profile: 'profile', username: 'profile', admin: 'profile' };
+    const tabOf = { home: 'home', play: 'home', xo: 'home', 'xo-intro': 'home', picks: 'home', 'pk-game': 'home', delete: 'profile', result: 'home', share: 'home', teamhub: 'home', teampick: 'home', h2h: 'h2h', 'h2h-intro': 'h2h', 'h2h-made': 'h2h', 'h2h-result': 'h2h', board: 'board', profile: 'profile', username: 'profile', admin: 'profile' };
     const nav = navDefs.map(([label, target, icon]) => ({ label, icon, current: tabOf[sc] === target ? 'page' : false,
       badge: target === 'h2h' && inbox.length > 0, badgeCount: inbox.length,
       pick: () => { this.setState({ screen: target, reg: false, hubFrom: 'home', copied: false, h2hError: '' }); this.onEnter(target); } }));
@@ -859,6 +920,77 @@ export class App extends Logic {
         const timeOf = tip => tip ? new Date(tip).toLocaleString(loc, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
         const liveOf = st => { const m = /^(\d)(?:st|nd|rd|th) Qtr$/.exec(st || ''); return m ? L.picks.live + ' · ' + t_('picks.quarter', { n: m[1] }) : /half/i.test(st || '') ? L.picks.live + ' · ' + L.picks.half : L.picks.live; };
         const day = s.picksDay || [], picked = day.filter(g => g.my_pick).length;
+        // ── predictions beyond the winner (score, game leaders, top scorer's points) ──
+        const nm = name => lang === 'ar' && this._ar ? this._ar.N(name) : name;
+        const plus = n => '\u2066+' + this.fmt(n) + '\u2069';
+        const leadOf = g => g.leaders ? { pts: (g.leaders.pts || {}).ids || [], reb: (g.leaders.reb || {}).ids || [], ast: (g.leaders.ast || {}).ids || [], top: g.leaders.pts ? g.leaders.pts.n : null } : null;
+        const mineOf = g => g.my_pick || g.my ? { home: null, visitor: null, pts: null, reb: null, ast: null, top: null, ...(g.my || {}), team: g.my_pick || null } : null;
+        const extras = my => my ? (my.home != null && my.visitor != null ? 1 : 0) + ['pts', 'reb', 'ast'].filter(k => my[k]).length + (my.top != null ? 1 : 0) : 0;
+        const moreOf = (g, final) => {
+          const my = mineOf(g), n = extras(my);
+          if (final) { const gr = PK.grade(my, g, leadOf(g)), tot = gr ? gr.total : 0;
+            return { showMore: true, moreLine: my ? (tot ? t_('picks.earned', { n: this.fmt(tot) }) : L.picks.earned_none) : L.picks.see_game, moreTag: L.picks.view, moreState: tot ? 'won' : 'plain' }; }
+          if (g.open) return { showMore: true, moreLine: n ? t_('picks.more_made', { n }) : L.picks.more_cta, moreTag: n ? L.picks.edit : plus(PK.MAX - PK.POINTS.winner), moreState: n ? 'made' : 'cta' };
+          return { showMore: n > 0, moreLine: t_('picks.more_made', { n }), moreTag: L.picks.view, moreState: 'plain' };
+        };
+        const pgVals = (() => {
+          const g = sc === 'pk-game' ? this.pgGame() : null;
+          if (!g) return { atPkGame: false };
+          const final = g.status === 'Final', live = !final && !g.open && !g.postponed, open = !!g.open;
+          const saved = mineOf(g), d = s.pgDraft || {}, view = open ? d : (saved || {});
+          const gr = final ? PK.grade(saved, g, leadOf(g)) : null;
+          const winner = final ? (g.home_score > g.visitor_score ? g.home_id : g.visitor_id) : null;
+          const players = (s.pgPlayers || {})[g.game_id], list = Array.isArray(players) ? players : [];
+          const person = id => { const p = list.find(x => x.player_id === id) || (g.people || {})[id]; return p ? { name: nm(p.name), abbr: p.abbr, chip: chipFor(String(p.abbr).toLowerCase()) } : null; };
+          const res = k => gr && gr[k] != null ? { resOn: true, resPts: gr[k] ? plus(gr[k]) : '0', resOk: gr[k] > 0, resOkA: yes(gr[k] > 0) } : { resOn: false, resPts: '', resOk: false, resOkA: 'false' };
+          const team = (id, abbr, score, w, l) => { const on = view.team === id;
+            const state = final ? (on ? (winner === id ? 'right' : 'wrong') : winner === id ? 'won' : 'idle') : on ? 'picked' : 'idle';
+            return { name: teamName(abbr), abbr, chip: chipFor(String(abbr).toLowerCase()), record: iso2(`${w}–${l}`), state, disabled: !open,
+              pick: () => this.pgTeam(id), hasScore: final || live, score: String(score), isRight: state === 'right', isWrong: state === 'wrong', isPicked: state === 'picked' }; };
+          const side = (key, abbr) => ({ abbr, name: teamName(abbr), chip: chipFor(String(abbr).toLowerCase()), value: view[key] == null ? '' : String(view[key]), disabled: !open,
+            dec: () => this.pgStep(key, -1), inc: () => this.pgStep(key, 1), set: e => this.pgTyped(key, e.target.value),
+            lead: yes(open && view.home != null && view.visitor != null && view[key] > view[key === 'home' ? 'visitor' : 'home']) });
+          const leaders = ['pts', 'reb', 'ast'].map(k => {
+            const who = view[k] ? person(view[k]) : null, act = final && g.leaders && g.leaders[k];
+            return { kind: k, label: L.picks['lead_' + k], has: !!who, hasA: yes(who), resA: gr && gr[k] != null ? (gr[k] ? 'right' : 'wrong') : '', who: who ? who.name : open ? L.picks.choose : L.picks.no_pick, abbr: who ? who.abbr : '', chip: who ? who.chip : '',
+              disabled: !open, open: () => this.setState({ pgSheet: k }),
+              hasActual: !!act, actual: act ? act.ids.map(id => (person(id) || { name: '' }).name).join(' · ') + ' — ' + act.n : '', ...res(k) };
+          });
+          const k = s.pgSheet, sheetRows = k ? list.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0)).map(p => {
+            const out = /^out$/i.test(p.status || '');
+            return { name: nm(p.name), abbr: p.abbr, chip: chipFor(String(p.abbr).toLowerCase()), stat: t_('picks.stat_' + k, { n: Number(p[k] || 0).toFixed(1) }),
+              on: d[k] === p.player_id, onA: yes(d[k] === p.player_id), out, outA: yes(out), outLabel: L.picks.out,
+              pick: () => { if (!out) this.setState({ pgDraft: { ...this.state.pgDraft, [k]: p.player_id }, pgSheet: null }); } };
+          }) : [];
+          const norm = x => JSON.stringify(['team', 'home', 'visitor', 'pts', 'reb', 'ast', 'top'].map(f => (x || {})[f] ?? null));
+          const changed = open && norm(d) !== norm(saved);
+          return {
+            atPkGame: true, pgOpen: open, pgFinal: final,
+            pgWhen: g.postponed ? L.picks.postponed : final ? L.picks.final : live ? liveOf(g.status) : timeOf(g.tip),
+            pgTeams: [team(g.visitor_id, g.visitor_abbr, g.visitor_score, g.visitor_w, g.visitor_l), team(g.home_id, g.home_abbr, g.home_score, g.home_w, g.home_l)],
+            pgWinnerPts: final && gr && gr.winner != null ? (gr.winner ? plus(gr.winner) : '0') : plus(PK.POINTS.winner), pgWinnerOk: !!(gr && gr.winner), pgWinnerOkA: gr && gr.winner != null ? yes(gr.winner) : '', pgFinalA: yes(final),
+            pgScoreSides: [side('visitor', g.visitor_abbr), side('home', g.home_abbr)],
+            pgScorePts: t_('picks.pts_score', { exact: plus(PK.POINTS.exact), close: plus(PK.POINTS.close) }),
+            pgScoreRule: open ? L.picks.score_sets_winner + ' · ' + t_('picks.score_rule', { n: PK.CLOSE_BY }) : final ? t_('picks.final_score', { score: iso2(`${g.visitor_score}–${g.home_score}`) }) : '',
+            pgScore: res('score'),
+            pgLeaders: leaders, pgLeaderPts: t_('picks.pts_leader', { n: plus(PK.POINTS.leader) }),
+            pgTop: { value: view.top == null ? '' : String(view.top), disabled: !open, dec: () => this.pgTopStep(-1), inc: () => this.pgTopStep(1), set: e => this.pgTyped('top', e.target.value) },
+            pgTopPts: t_('picks.pts_top', { exact: plus(PK.POINTS.topExact), by: PK.TOP_CLOSE_BY, close: plus(PK.POINTS.topClose) }),
+            pgTopRes: res('top'), pgTopActual: final && g.leaders && g.leaders.pts ? String(g.leaders.pts.n) : '',
+            pgTotal: final ? (saved ? (gr.total ? t_('picks.result_total', { n: plus(gr.total) }) : L.picks.earned_none) : '') : '', pgTotalWon: !!(gr && gr.total), pgTotalWonA: yes(gr && gr.total),
+            pgUpTo: t_('picks.up_to', { n: this.fmt(PK.MAX) }),
+            pgSaveLabel: s.pgSaving ? L.picks.saving : changed || !saved ? L.picks.save : L.picks.saved, pgSaveOff: !changed || !!s.pgSaving, pgSave: () => this.pgSave(),
+            pgSavedOk: !changed && !!saved && !s.pgSaving, pgSavedOkA: yes(!changed && !!saved && !s.pgSaving),
+            pgFoot: open ? t_('picks.locks', { time: timeOf(g.tip) }) : L.picks.locked,
+            pgHasError: !!s.pgError, pgError: s.pgError === 'tie' ? L.picks.err_tie : s.pgError === 'winner' ? L.picks.err_winner : s.pgError,
+            pgPlayersLoading: open && players === 'loading', pgPlayersError: open && players === null, pgPlayersErr: L.picks.players_error,
+            backToPicks: () => this.setState({ screen: 'picks', pgSheet: null }),
+            pgSheetOn: !!k, pgSheetTitle: k ? L.picks['sheet_' + k] : '', pgSheetNote: L.picks.sheet_note, pgSheetRows: sheetRows,
+            pgSheetLoading: !!k && players === 'loading', pgSheetCanClear: !!(k && d[k]),
+            pgSheetClear: () => this.setState({ pgDraft: { ...this.state.pgDraft, [k]: null }, pgSheet: null }), pgSheetClose: () => this.setState({ pgSheet: null }),
+            pgExample: s.pgExample ? L.picks.example : ''
+          };
+        })();
         const rows = day.map(g => {
           const final = g.status === 'Final', live = !final && !g.open && !g.postponed;
           const winner = final ? (g.home_score > g.visitor_score ? g.home_id : g.visitor_id) : null;
@@ -872,10 +1004,12 @@ export class App extends Logic {
             open: !!g.open,
             sides: [side(g.visitor_id, g.visitor_abbr, g.visitor_score, g.visitor_w, g.visitor_l, 100 - homePct),
                     side(g.home_id, g.home_abbr, g.home_score, g.home_w, g.home_l, homePct)],
-            showSplit: g.picks > 0 && (!!g.my_pick || !g.open), splitLabel: t_('picks.fans', { n: g.picks }) };
+            showSplit: g.picks > 0 && (!!g.my_pick || !g.open), splitLabel: t_('picks.fans', { n: g.picks }),
+            ...moreOf(g, final), open_: () => this.openGame(g) };
         });
         const tn8 = s.tonight;
         return {
+          ...pgVals,
           atPicks: sc === 'picks', openPicks: () => this.openPicks(),
           pkDays: [-1, 0, 1].map(o => { const d = this.usDate(o); return { label: new Date(d + 'T12:00:00Z').toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }), on: yes(s.picksDate === d), pick: () => this.openPicks(d) }; }),
           pkRows: rows, pkHasRows: rows.length > 0, pkNone: !s.picksLoading && !rows.length, pkLoading: !!s.picksLoading && !rows.length,

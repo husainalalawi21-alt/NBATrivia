@@ -311,7 +311,7 @@ button.card:active { transform: scale(.985); }
 .pk-guest { all: unset; box-sizing: border-box; cursor: pointer; flex: none; padding: 11px 14px; border-radius: var(--r-md); background: rgba(255, 106, 26, .12); border: 1px solid rgba(255, 106, 26, .3); color: #ffd2b8; font-weight: 800; font-size: 14px; text-align: center; }
 .pk-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
 .pk-skel { height: 108px; }
-.pk-game { display: grid; gap: 8px; padding: 10px 10px 12px; border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line); }
+.pk-game { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 8px; padding: 10px 10px 12px; border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line); }
 .pk-when { font-size: 12.5px; font-weight: 800; color: var(--muted); padding-inline: 4px; }
 .pk-game[data-state="live"] .pk-when { color: var(--bad); }
 .pk-game[data-state="final"] .pk-when { color: var(--dim); }
@@ -812,3 +812,101 @@ button.brow:hover { border-color: var(--line-2); }
 .pts b { color: var(--text); font-variant-numeric: tabular-nums; }
 .pts[data-tier="goat"] span { color: #ffb347; }
 @media (min-width: 900px) { .scr-board .chips { flex-wrap: wrap; overflow: visible; } }
+
+/* ── pick the winners: more predictions per game ── */
+.pk-more { all: unset; box-sizing: border-box; cursor: pointer; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 12px;
+  background: var(--card-2); border: 1px dashed rgba(255, 255, 255, .14); font-size: 13.5px; font-weight: 700; color: var(--muted); }
+.pk-more > .ic { width: 17px; height: 17px; flex: none; color: var(--accent-2); }
+.pk-more .chev { width: 16px; height: 16px; flex: none; }
+.pk-more .grow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-more-tag { flex: none; font-size: 13px; font-weight: 800; color: var(--accent-2); }
+.pk-more[data-state="made"] { border-style: solid; border-color: rgba(255, 106, 26, .35); color: var(--text); }
+.pk-more[data-state="won"] { border-style: solid; border-color: rgba(47, 212, 122, .4); background: rgba(47, 212, 122, .09); color: var(--text); }
+.pk-more[data-state="won"] > .ic, .pk-more[data-state="won"] .pk-more-tag { color: var(--good); }
+.pk-more[data-state="plain"] { border-style: solid; }
+.pk-more[data-state="plain"] .pk-more-tag { color: var(--muted); }
+[dir="rtl"] .pk-more .chev, [dir="rtl"] .pg-lead-btn .chev { transform: scaleX(-1); }
+
+.scr-pkg { gap: 10px; }
+.pg-example { flex: none; text-align: center; font-size: 12px; font-weight: 700; color: var(--dim); }
+.pg-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+.pg-card { display: grid; gap: 10px; padding: 12px; border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line); min-width: 0; }
+.pg-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-inline: 2px; }
+.pg-h b { font-size: 15px; font-weight: 800; }
+.pg-pts { flex: none; font-size: 12.5px; font-weight: 800; color: var(--accent-2); font-variant-numeric: tabular-nums; }
+.pg-pts[data-ok="true"] { color: var(--good); }
+.pg-total { flex: none; text-align: center; padding: 12px; border-radius: var(--r-lg); font: 800 18px var(--display); background: var(--card-2); border: 1px solid var(--line); color: var(--muted); }
+.pg-total[data-won="true"] { background: rgba(47, 212, 122, .12); border-color: rgba(47, 212, 122, .4); color: var(--good); }
+.pg-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pg-team { all: unset; box-sizing: border-box; cursor: pointer; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 14px;
+  background: var(--card-2); border: 1px solid var(--line); }
+.pg-team[disabled] { cursor: default; }
+.pg-team .tchip { width: 34px; height: 34px; border-radius: 10px; font-size: 10.5px; }
+.pg-tname { flex: 1 1 auto; min-width: 0; display: grid; }
+.pg-tname b { font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-tname small { font-size: 12px; color: var(--muted); }
+.pg-tscore { flex: none; font: 800 17px var(--display); font-variant-numeric: tabular-nums; }
+.pg-team .pk-mark { width: 16px; }
+.pg-team[data-state="picked"] { border-color: var(--accent); background: rgba(255, 106, 26, .14); }
+.pg-team[data-state="picked"] .pk-mark { color: var(--accent-2); }
+.pg-team[data-state="right"] { border-color: var(--good); background: rgba(47, 212, 122, .13); }
+.pg-team[data-state="right"] .pk-mark { color: var(--good); }
+.pg-team[data-state="wrong"] { border-color: var(--bad); background: rgba(255, 84, 104, .12); }
+.pg-team[data-state="wrong"] .pk-mark { color: var(--bad); }
+.pg-score { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pg-side { display: grid; gap: 6px; padding: 8px; border-radius: 14px; background: var(--card-2); border: 1px solid var(--line); min-width: 0; }
+.pg-side-team { display: flex; align-items: center; gap: 7px; min-width: 0; padding-inline: 2px; }
+.pg-side-team b { font-size: 13.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-side .pg-step { justify-content: space-between; }
+.pg-side .pg-num { flex: 1 1 auto; width: auto; font-size: 26px; height: 38px; }
+.pg-side .pg-btn { width: 36px; height: 36px; }
+.pg-teams[data-final="true"] { grid-template-columns: minmax(0, 1fr); }
+.pg-lead-btn[data-has][data-res="right"] { border-color: rgba(47, 212, 122, .5); background: rgba(47, 212, 122, .08); }
+.pg-lead-btn[data-has][data-res="wrong"] { border-color: rgba(255, 84, 104, .45); }
+.pg-pts[data-ok="false"] { color: var(--bad); }
+.pg-side[data-lead="true"] { border-color: rgba(255, 106, 26, .55); }
+.pg-step { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.pg-btn { all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 30px; height: 34px; display: grid; place-items: center; border-radius: 10px;
+  background: var(--card-3); color: var(--text); font-size: 19px; font-weight: 700; line-height: 1; }
+.pg-btn:active { transform: scale(.94); }
+.pg-num { all: unset; box-sizing: border-box; width: 50px; min-width: 0; height: 34px; text-align: center; font: 800 22px var(--display); font-variant-numeric: tabular-nums; color: var(--text);
+  border-radius: 10px; }
+.pg-num:focus { background: rgba(255, 255, 255, .06); }
+.pg-num::placeholder { color: var(--dim); }
+.pg-num:disabled { opacity: 1; -webkit-text-fill-color: var(--text); }
+.pg-rule { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; padding-inline: 2px; }
+.pg-leaders { display: grid; gap: 6px; }
+.pg-lead { display: grid; gap: 3px; min-width: 0; }
+.pg-lead-btn { all: unset; box-sizing: border-box; cursor: pointer; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px;
+  background: var(--card-2); border: 1px solid var(--line); }
+.pg-lead-btn[disabled] { cursor: default; }
+.pg-lead-btn[data-has="true"] { border-color: rgba(255, 106, 26, .45); }
+.pg-lead-k { flex: none; width: 104px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.pg-lead-who { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 7px; }
+.pg-lead-who b { font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-lead-btn[data-has="false"] .pg-lead-who b { color: var(--accent-2); font-weight: 700; }
+.pg-lead-btn .chev { width: 16px; height: 16px; flex: none; color: var(--dim); }
+.tchip.tchip-xs { width: 26px; height: 26px; border-radius: 8px; font-size: 8.5px; }
+.pg-actual { margin: 0; padding-inline: 12px; font-size: 12px; font-weight: 600; color: var(--dim); }
+.pg-topline { display: flex; align-items: center; gap: 10px; }
+.pg-topline .pg-rule { flex: 1 1 auto; min-width: 0; }
+.pg-topline .pg-step { flex: none; padding: 6px; border-radius: 14px; background: var(--card-2); border: 1px solid var(--line); }
+.pg-save { flex: none; }
+.pg-save[data-done="true"] { background: var(--card-2); color: var(--good); box-shadow: none; border: 1px solid rgba(47, 212, 122, .4); opacity: 1; }
+.pg-sheet-back { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); z-index: 40; animation: fade .2s ease-out; }
+.pg-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-width: 560px; margin: 0 auto; max-height: 78vh; display: flex; flex-direction: column; gap: 8px;
+  padding: 14px var(--pad) calc(14px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--card); border: 1px solid var(--line); border-bottom: 0;
+  animation: sheet-up .22s ease-out; }
+@keyframes sheet-up { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.pg-sheet-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pg-sheet-h b { font: 800 19px var(--display); }
+.pg-sheet-h .icon-btn { width: 36px; height: 36px; border-radius: 12px; }
+.pg-sheet-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; gap: 6px; align-content: start; }
+.pg-player { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 13px; background: var(--card-2); border: 1px solid var(--line); min-width: 0; }
+.pg-player b { font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-stat { flex: none; font-size: 13px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pg-out { flex: none; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: rgba(255, 84, 104, .15); color: #ffc4cc; }
+.pg-player[data-out="true"] { opacity: .45; cursor: default; }
+.pg-player[data-on="true"] { border-color: var(--accent); background: rgba(255, 106, 26, .14); }
+.pg-player[data-on="true"] .pk-mark { color: var(--accent-2); }
+.pg-player .pk-mark { width: 16px; }

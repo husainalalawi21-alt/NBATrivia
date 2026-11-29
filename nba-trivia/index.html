@@ -43,6 +43,7 @@
     <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.9 5.8 3.9 9s-1.3 6.2-3.9 9c-2.6-2.8-3.9-5.8-3.9-9S9.4 5.8 12 3z"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01" stroke-width="3.2"/></symbol>
     <symbol id="i-ball" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.7 5.7c3.3 3.5 3.3 9.1 0 12.6M18.3 5.7c-3.3 3.5-3.3 9.1 0 12.6"/></symbol>
     <symbol id="i-apple" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.8c0-2.5 2-3.7 2.1-3.8-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.1-.8-1.6 0-3.1.9-3.9 2.4-1.7 2.9-.4 7.2 1.2 9.5.8 1.2 1.7 2.4 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.1.8 1.3 0 2.1-1.2 2.9-2.3.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.5-1-2.5-3.7zM14 5.4c.7-.8 1.1-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></symbol>
     <symbol id="i-google" viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" opacity=".9"/><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" opacity=".75"/><path d="M6.4 14a6 6 0 0 1 0-4V7.4H3.1a10 10 0 0 0 0 9.2z" opacity=".6"/><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z"/></symbol>
@@ -238,10 +239,110 @@
               </sc-for>
             </div>
             <sc-if value="{{ g.showSplit }}"><div class="pk-split">{{ g.splitLabel }}</div></sc-if>
+            <sc-if value="{{ g.showMore }}"><button class="pk-more" data-state="{{ g.moreState }}" onClick="{{ g.open_ }}"><svg class="ic"><use href="#i-target"></use></svg><span class="grow">{{ g.moreLine }}</span><b class="pk-more-tag">{{ g.moreTag }}</b><svg class="ic chev"><use href="#i-chev"></use></svg></button></sc-if>
           </div>
         </sc-for>
       </div>
       <p class="fine center">{{ L.picks.times }}</p>
+    </section>
+  </sc-if>
+
+  <!-- ═══ ONE GAME'S PREDICTIONS ═══ -->
+  <sc-if value="{{ atPkGame }}" hint-placeholder-val="{{ false }}">
+    <section class="scr scr-pkg">
+      <header class="topbar"><button class="back" onClick="{{ backToPicks }}" aria-label="{{ L.common.back }}"><svg class="ic"><use href="#i-back"></use></svg>{{ L.picks.games }}</button><span class="pill pill-time">{{ pgWhen }}</span></header>
+      <sc-if value="{{ pgExample }}"><div class="pg-example">{{ pgExample }}</div></sc-if>
+      <div class="pg-list">
+        <sc-if value="{{ pgFinal }}"><sc-if value="{{ pgTotal }}"><div class="pg-total" data-won="{{ pgTotalWonA }}">{{ pgTotal }}</div></sc-if></sc-if>
+
+        <div class="pg-card">
+          <div class="pg-h"><b>{{ L.picks.q_winner }}</b><span class="pg-pts" data-ok="{{ pgWinnerOkA }}">{{ pgWinnerPts }}</span></div>
+          <div class="pg-teams" data-final="{{ pgFinalA }}">
+            <sc-for list="{{ pgTeams }}" as="t" hint-placeholder-count="2">
+              <button class="pg-team" data-state="{{ t.state }}" onClick="{{ t.pick }}" disabled="{{ t.disabled }}">
+                <span class="tchip" style="{{ t.chip }}">{{ t.abbr }}</span>
+                <span class="pg-tname"><b>{{ t.name }}</b><small>{{ t.record }}</small></span>
+                <sc-if value="{{ t.hasScore }}"><b class="pg-tscore">{{ t.score }}</b></sc-if>
+                <span class="pk-mark"><sc-if value="{{ t.isRight }}"><svg class="ic"><use href="#i-check"></use></svg></sc-if><sc-if value="{{ t.isWrong }}"><svg class="ic"><use href="#i-close"></use></svg></sc-if><sc-if value="{{ t.isPicked }}"><svg class="ic"><use href="#i-check"></use></svg></sc-if></span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div class="pg-card">
+          <div class="pg-h"><b>{{ L.picks.q_score }}</b><sc-if value="{{ pgScore.resOn }}"><span class="pg-pts" data-ok="{{ pgScore.resOkA }}">{{ pgScore.resPts }}</span></sc-if><sc-if value="{{ pgOpen }}"><span class="pg-pts">{{ pgScorePts }}</span></sc-if></div>
+          <div class="pg-score">
+            <sc-for list="{{ pgScoreSides }}" as="x" hint-placeholder-count="2">
+              <div class="pg-side" data-lead="{{ x.lead }}">
+                <div class="pg-side-team"><span class="tchip tchip-xs" style="{{ x.chip }}">{{ x.abbr }}</span><b>{{ x.name }}</b></div>
+                <div class="pg-step" dir="ltr">
+                  <sc-if value="{{ pgOpen }}"><button class="pg-btn" onClick="{{ x.dec }}" aria-label="−">−</button></sc-if>
+                  <input class="pg-num" inputmode="numeric" maxlength="3" placeholder="?" value="{{ x.value }}" onChange="{{ x.set }}" disabled="{{ x.disabled }}">
+                  <sc-if value="{{ pgOpen }}"><button class="pg-btn" onClick="{{ x.inc }}" aria-label="+">+</button></sc-if>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+          <p class="pg-rule">{{ pgScoreRule }}</p>
+        </div>
+
+        <div class="pg-card">
+          <div class="pg-h"><b>{{ L.picks.q_leaders }}</b><sc-if value="{{ pgOpen }}"><span class="pg-pts">{{ pgLeaderPts }}</span></sc-if></div>
+          <sc-if value="{{ pgPlayersError }}"><div class="note note-warn">{{ pgPlayersErr }}</div></sc-if>
+          <div class="pg-leaders">
+            <sc-for list="{{ pgLeaders }}" as="l" hint-placeholder-count="3">
+              <div class="pg-lead">
+                <button class="pg-lead-btn" data-has="{{ l.hasA }}" data-res="{{ l.resA }}" onClick="{{ l.open }}" disabled="{{ l.disabled }}">
+                  <span class="pg-lead-k">{{ l.label }}</span>
+                  <span class="pg-lead-who"><sc-if value="{{ l.has }}"><span class="tchip tchip-xs" style="{{ l.chip }}">{{ l.abbr }}</span></sc-if><b>{{ l.who }}</b></span>
+                  <sc-if value="{{ l.resOn }}"><span class="pg-pts" data-ok="{{ l.resOkA }}">{{ l.resPts }}</span></sc-if>
+                  <sc-if value="{{ pgOpen }}"><svg class="ic chev"><use href="#i-chev"></use></svg></sc-if>
+                </button>
+                <sc-if value="{{ l.hasActual }}"><p class="pg-actual">{{ l.actual }}</p></sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div class="pg-card">
+          <div class="pg-h"><b>{{ L.picks.q_top }}</b><sc-if value="{{ pgTopRes.resOn }}"><span class="pg-pts" data-ok="{{ pgTopRes.resOkA }}">{{ pgTopRes.resPts }}</span></sc-if><sc-if value="{{ pgOpen }}"><span class="pg-pts">{{ pgTopPts }}</span></sc-if></div>
+          <div class="pg-topline">
+            <p class="pg-rule">{{ L.picks.q_top_sub }}</p>
+            <div class="pg-step" dir="ltr">
+              <sc-if value="{{ pgOpen }}"><button class="pg-btn" onClick="{{ pgTop.dec }}" aria-label="−">−</button></sc-if>
+              <input class="pg-num" inputmode="numeric" maxlength="2" placeholder="?" value="{{ pgTop.value }}" onChange="{{ pgTop.set }}" disabled="{{ pgTop.disabled }}">
+              <sc-if value="{{ pgOpen }}"><button class="pg-btn" onClick="{{ pgTop.inc }}" aria-label="+">+</button></sc-if>
+            </div>
+          </div>
+          <sc-if value="{{ pgTopActual }}"><p class="pg-actual">{{ L.picks.lead_pts }} — {{ pgTopActual }}</p></sc-if>
+        </div>
+      </div>
+      <sc-if value="{{ pgHasError }}"><div class="note note-warn">{{ pgError }}</div></sc-if>
+      <sc-if value="{{ pgOpen }}">
+        <button class="btn-main pg-save" data-done="{{ pgSavedOkA }}" onClick="{{ pgSave }}" disabled="{{ pgSaveOff }}"><sc-if value="{{ pgSavedOk }}"><svg class="ic"><use href="#i-check"></use></svg></sc-if>{{ pgSaveLabel }}</button>
+      </sc-if>
+      <p class="fine center">{{ pgFoot }}<sc-if value="{{ pgOpen }}"> · {{ pgUpTo }}</sc-if></p>
+
+      <sc-if value="{{ pgSheetOn }}">
+        <div class="pg-sheet-back" onClick="{{ pgSheetClose }}"></div>
+        <div class="pg-sheet" role="dialog" aria-label="{{ pgSheetTitle }}">
+          <div class="pg-sheet-h"><b>{{ pgSheetTitle }}</b><button class="icon-btn" onClick="{{ pgSheetClose }}" aria-label="{{ L.common.back }}"><svg class="ic"><use href="#i-close"></use></svg></button></div>
+          <p class="pg-rule">{{ pgSheetNote }}</p>
+          <div class="pg-sheet-list">
+            <sc-if value="{{ pgSheetLoading }}"><sc-for list="{{ skeleton }}" as="k" hint-placeholder-count="5"><div class="brow skel"></div></sc-for></sc-if>
+            <sc-for list="{{ pgSheetRows }}" as="p" hint-placeholder-count="8">
+              <button class="pg-player" data-on="{{ p.onA }}" data-out="{{ p.outA }}" onClick="{{ p.pick }}">
+                <span class="tchip tchip-xs" style="{{ p.chip }}">{{ p.abbr }}</span>
+                <b class="grow">{{ p.name }}</b>
+                <sc-if value="{{ p.out }}"><span class="pg-out">{{ p.outLabel }}</span></sc-if>
+                <span class="pg-stat">{{ p.stat }}</span>
+                <span class="pk-mark"><sc-if value="{{ p.on }}"><svg class="ic"><use href="#i-check"></use></svg></sc-if></span>
+              </button>
+            </sc-for>
+          </div>
+          <sc-if value="{{ pgSheetCanClear }}"><button class="btn-link" onClick="{{ pgSheetClear }}">{{ L.picks.clear }}</button></sc-if>
+        </div>
+      </sc-if>
     </section>
   </sc-if>
 
