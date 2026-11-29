@@ -212,18 +212,11 @@ export async function makePick(game, team) {
   const { error } = await sb.rpc('make_pick', { p_game: game, p_team: team });
   return error ? { error: msg(error) } : {};
 }
-// The two teams' players for a game, with their season averages (points, rebounds, assists).
-export async function gamePlayers(game) {
-  if (!sb) return null;
-  const { data, error } = await sb.rpc('game_players', { p_game: game });
-  return error ? null : (data || []);
-}
-// Save a game's predictions: winner, final score, the three game leaders and
-// the top scorer's points (null = no prediction). Refused after tip-off.
-export async function savePrediction(game, p) {
+// Predict (or clear, with nulls) a game's final score; the higher score becomes the pick.
+// Refused after tip-off.
+export async function saveScore(game, home, visitor) {
   if (!sb) return { error: 'offline' };
-  const { error } = await sb.rpc('make_prediction', { p_game: game, p_team: p.team, p_home: p.home, p_visitor: p.visitor,
-    p_pts: p.pts, p_reb: p.reb, p_ast: p.ast, p_top: p.top });
+  const { error } = await sb.rpc('make_score', { p_game: game, p_home: home, p_visitor: visitor });
   return error ? { error: msg(error) } : {};
 }
 export async function picksBoard(period = 'all', team = null, limit = 50) {

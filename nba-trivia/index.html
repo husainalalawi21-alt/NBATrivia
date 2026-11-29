@@ -226,7 +226,7 @@
         <sc-if value="{{ pkNone }}"><div class="empty"><span class="empty-ic"><svg class="ic"><use href="#i-ball"></use></svg></span><p>{{ L.picks.none }}</p></div></sc-if>
         <sc-for list="{{ pkRows }}" as="g" hint-placeholder-count="5">
           <div class="pk-game" data-state="{{ g.state }}">
-            <div class="pk-when"><span>{{ g.when }}</span><sc-if value="{{ g.open }}"><small>{{ L.picks.tap }}</small></sc-if></div>
+            <div class="pk-when"><span>{{ g.when }}</span><sc-if value="{{ g.open }}"><small>{{ L.picks.tap }}</small></sc-if><sc-if value="{{ g.earned }}"><b class="pk-earned" data-ok="{{ g.earnedOk }}">{{ g.earned }}</b></sc-if></div>
             <div class="pk-teams">
               <sc-for list="{{ g.sides }}" as="t" hint-placeholder-count="2">
                 <button class="pk-team" data-state="{{ t.state }}" onClick="{{ t.pick }}" disabled="{{ t.disabled }}">
@@ -239,110 +239,33 @@
               </sc-for>
             </div>
             <sc-if value="{{ g.showSplit }}"><div class="pk-split">{{ g.splitLabel }}</div></sc-if>
-            <sc-if value="{{ g.showMore }}"><button class="pk-more" data-state="{{ g.moreState }}" onClick="{{ g.open_ }}"><svg class="ic"><use href="#i-target"></use></svg><span class="grow">{{ g.moreLine }}</span><b class="pk-more-tag">{{ g.moreTag }}</b><svg class="ic chev"><use href="#i-chev"></use></svg></button></sc-if>
+            <sc-if value="{{ g.showScoreRow }}"><button class="pk-more" data-state="{{ g.scoreState }}" onClick="{{ g.toggleScore }}"><svg class="ic"><use href="#i-target"></use></svg><span class="grow">{{ g.scoreLine }}</span><b class="pk-more-tag">{{ g.scoreTag }}</b><sc-if value="{{ g.scoreChev }}"><svg class="ic chev"><use href="#i-chev"></use></svg></sc-if></button></sc-if>
+            <sc-if value="{{ g.editing }}">
+              <div class="pk-edit">
+                <div class="pg-score">
+                  <sc-for list="{{ g.edSides }}" as="x" hint-placeholder-count="2">
+                    <div class="pg-side" data-lead="{{ x.lead }}">
+                      <div class="pg-side-team"><span class="tchip tchip-xs" style="{{ x.chip }}">{{ x.abbr }}</span><b>{{ x.name }}</b></div>
+                      <div class="pg-step" dir="ltr">
+                        <button class="pg-btn" onClick="{{ x.dec }}" aria-label="−">−</button>
+                        <input class="pg-num" inputmode="numeric" maxlength="3" placeholder="?" value="{{ x.value }}" onChange="{{ x.set }}">
+                        <button class="pg-btn" onClick="{{ x.inc }}" aria-label="+">+</button>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+                <p class="pg-rule">{{ g.edRule }}</p>
+                <sc-if value="{{ g.edHasError }}"><div class="note note-warn">{{ g.edError }}</div></sc-if>
+                <div class="pk-edit-row">
+                  <sc-if value="{{ g.edCanClear }}"><button class="btn-link" onClick="{{ g.edClear }}">{{ L.picks.remove_score }}</button></sc-if>
+                  <button class="btn-main pk-save" onClick="{{ g.edSave }}" disabled="{{ g.edSaveOff }}">{{ g.edSaveLabel }}</button>
+                </div>
+              </div>
+            </sc-if>
           </div>
         </sc-for>
       </div>
       <p class="fine center">{{ L.picks.times }}</p>
-    </section>
-  </sc-if>
-
-  <!-- ═══ ONE GAME'S PREDICTIONS ═══ -->
-  <sc-if value="{{ atPkGame }}" hint-placeholder-val="{{ false }}">
-    <section class="scr scr-pkg">
-      <header class="topbar"><button class="back" onClick="{{ backToPicks }}" aria-label="{{ L.common.back }}"><svg class="ic"><use href="#i-back"></use></svg>{{ L.picks.games }}</button><span class="pill pill-time">{{ pgWhen }}</span></header>
-      <sc-if value="{{ pgExample }}"><div class="pg-example">{{ pgExample }}</div></sc-if>
-      <div class="pg-list">
-        <sc-if value="{{ pgFinal }}"><sc-if value="{{ pgTotal }}"><div class="pg-total" data-won="{{ pgTotalWonA }}">{{ pgTotal }}</div></sc-if></sc-if>
-
-        <div class="pg-card">
-          <div class="pg-h"><b>{{ L.picks.q_winner }}</b><span class="pg-pts" data-ok="{{ pgWinnerOkA }}">{{ pgWinnerPts }}</span></div>
-          <div class="pg-teams" data-final="{{ pgFinalA }}">
-            <sc-for list="{{ pgTeams }}" as="t" hint-placeholder-count="2">
-              <button class="pg-team" data-state="{{ t.state }}" onClick="{{ t.pick }}" disabled="{{ t.disabled }}">
-                <span class="tchip" style="{{ t.chip }}">{{ t.abbr }}</span>
-                <span class="pg-tname"><b>{{ t.name }}</b><small>{{ t.record }}</small></span>
-                <sc-if value="{{ t.hasScore }}"><b class="pg-tscore">{{ t.score }}</b></sc-if>
-                <span class="pk-mark"><sc-if value="{{ t.isRight }}"><svg class="ic"><use href="#i-check"></use></svg></sc-if><sc-if value="{{ t.isWrong }}"><svg class="ic"><use href="#i-close"></use></svg></sc-if><sc-if value="{{ t.isPicked }}"><svg class="ic"><use href="#i-check"></use></svg></sc-if></span>
-              </button>
-            </sc-for>
-          </div>
-        </div>
-
-        <div class="pg-card">
-          <div class="pg-h"><b>{{ L.picks.q_score }}</b><sc-if value="{{ pgScore.resOn }}"><span class="pg-pts" data-ok="{{ pgScore.resOkA }}">{{ pgScore.resPts }}</span></sc-if><sc-if value="{{ pgOpen }}"><span class="pg-pts">{{ pgScorePts }}</span></sc-if></div>
-          <div class="pg-score">
-            <sc-for list="{{ pgScoreSides }}" as="x" hint-placeholder-count="2">
-              <div class="pg-side" data-lead="{{ x.lead }}">
-                <div class="pg-side-team"><span class="tchip tchip-xs" style="{{ x.chip }}">{{ x.abbr }}</span><b>{{ x.name }}</b></div>
-                <div class="pg-step" dir="ltr">
-                  <sc-if value="{{ pgOpen }}"><button class="pg-btn" onClick="{{ x.dec }}" aria-label="−">−</button></sc-if>
-                  <input class="pg-num" inputmode="numeric" maxlength="3" placeholder="?" value="{{ x.value }}" onChange="{{ x.set }}" disabled="{{ x.disabled }}">
-                  <sc-if value="{{ pgOpen }}"><button class="pg-btn" onClick="{{ x.inc }}" aria-label="+">+</button></sc-if>
-                </div>
-              </div>
-            </sc-for>
-          </div>
-          <p class="pg-rule">{{ pgScoreRule }}</p>
-        </div>
-
-        <div class="pg-card">
-          <div class="pg-h"><b>{{ L.picks.q_leaders }}</b><sc-if value="{{ pgOpen }}"><span class="pg-pts">{{ pgLeaderPts }}</span></sc-if></div>
-          <sc-if value="{{ pgPlayersError }}"><div class="note note-warn">{{ pgPlayersErr }}</div></sc-if>
-          <div class="pg-leaders">
-            <sc-for list="{{ pgLeaders }}" as="l" hint-placeholder-count="3">
-              <div class="pg-lead">
-                <button class="pg-lead-btn" data-has="{{ l.hasA }}" data-res="{{ l.resA }}" onClick="{{ l.open }}" disabled="{{ l.disabled }}">
-                  <span class="pg-lead-k">{{ l.label }}</span>
-                  <span class="pg-lead-who"><sc-if value="{{ l.has }}"><span class="tchip tchip-xs" style="{{ l.chip }}">{{ l.abbr }}</span></sc-if><b>{{ l.who }}</b></span>
-                  <sc-if value="{{ l.resOn }}"><span class="pg-pts" data-ok="{{ l.resOkA }}">{{ l.resPts }}</span></sc-if>
-                  <sc-if value="{{ pgOpen }}"><svg class="ic chev"><use href="#i-chev"></use></svg></sc-if>
-                </button>
-                <sc-if value="{{ l.hasActual }}"><p class="pg-actual">{{ l.actual }}</p></sc-if>
-              </div>
-            </sc-for>
-          </div>
-        </div>
-
-        <div class="pg-card">
-          <div class="pg-h"><b>{{ L.picks.q_top }}</b><sc-if value="{{ pgTopRes.resOn }}"><span class="pg-pts" data-ok="{{ pgTopRes.resOkA }}">{{ pgTopRes.resPts }}</span></sc-if><sc-if value="{{ pgOpen }}"><span class="pg-pts">{{ pgTopPts }}</span></sc-if></div>
-          <div class="pg-topline">
-            <p class="pg-rule">{{ L.picks.q_top_sub }}</p>
-            <div class="pg-step" dir="ltr">
-              <sc-if value="{{ pgOpen }}"><button class="pg-btn" onClick="{{ pgTop.dec }}" aria-label="−">−</button></sc-if>
-              <input class="pg-num" inputmode="numeric" maxlength="2" placeholder="?" value="{{ pgTop.value }}" onChange="{{ pgTop.set }}" disabled="{{ pgTop.disabled }}">
-              <sc-if value="{{ pgOpen }}"><button class="pg-btn" onClick="{{ pgTop.inc }}" aria-label="+">+</button></sc-if>
-            </div>
-          </div>
-          <sc-if value="{{ pgTopActual }}"><p class="pg-actual">{{ L.picks.lead_pts }} — {{ pgTopActual }}</p></sc-if>
-        </div>
-      </div>
-      <sc-if value="{{ pgHasError }}"><div class="note note-warn">{{ pgError }}</div></sc-if>
-      <sc-if value="{{ pgOpen }}">
-        <button class="btn-main pg-save" data-done="{{ pgSavedOkA }}" onClick="{{ pgSave }}" disabled="{{ pgSaveOff }}"><sc-if value="{{ pgSavedOk }}"><svg class="ic"><use href="#i-check"></use></svg></sc-if>{{ pgSaveLabel }}</button>
-      </sc-if>
-      <p class="fine center">{{ pgFoot }}<sc-if value="{{ pgOpen }}"> · {{ pgUpTo }}</sc-if></p>
-
-      <sc-if value="{{ pgSheetOn }}">
-        <div class="pg-sheet-back" onClick="{{ pgSheetClose }}"></div>
-        <div class="pg-sheet" role="dialog" aria-label="{{ pgSheetTitle }}">
-          <div class="pg-sheet-h"><b>{{ pgSheetTitle }}</b><button class="icon-btn" onClick="{{ pgSheetClose }}" aria-label="{{ L.common.back }}"><svg class="ic"><use href="#i-close"></use></svg></button></div>
-          <p class="pg-rule">{{ pgSheetNote }}</p>
-          <div class="pg-sheet-list">
-            <sc-if value="{{ pgSheetLoading }}"><sc-for list="{{ skeleton }}" as="k" hint-placeholder-count="5"><div class="brow skel"></div></sc-for></sc-if>
-            <sc-for list="{{ pgSheetRows }}" as="p" hint-placeholder-count="8">
-              <button class="pg-player" data-on="{{ p.onA }}" data-out="{{ p.outA }}" onClick="{{ p.pick }}">
-                <span class="tchip tchip-xs" style="{{ p.chip }}">{{ p.abbr }}</span>
-                <b class="grow">{{ p.name }}</b>
-                <sc-if value="{{ p.out }}"><span class="pg-out">{{ p.outLabel }}</span></sc-if>
-                <span class="pg-stat">{{ p.stat }}</span>
-                <span class="pk-mark"><sc-if value="{{ p.on }}"><svg class="ic"><use href="#i-check"></use></svg></sc-if></span>
-              </button>
-            </sc-for>
-          </div>
-          <sc-if value="{{ pgSheetCanClear }}"><button class="btn-link" onClick="{{ pgSheetClear }}">{{ L.picks.clear }}</button></sc-if>
-        </div>
-      </sc-if>
     </section>
   </sc-if>
 
