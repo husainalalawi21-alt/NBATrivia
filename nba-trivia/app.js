@@ -328,11 +328,11 @@ export class App extends Logic {
     if (this._tonightAt && Date.now() - this._tonightAt < 6e5) return;
     this._tonightAt = Date.now();
     const rows = await cloud.gameDay(this.usDate());
-    this.setState({ tonight: rows ? { games: rows.length, open: rows.filter(g => g.open).length, picked: rows.filter(g => g.my_pick).length } : null });
+    this.setState({ tonight: rows ? { games: rows.length, open: rows.filter(g => PK.isOpen(g)).length, picked: rows.filter(g => g.my_pick).length } : null });
   }
   async pick(g, teamId) {
     if (!this.state.account) return this.setState({ screen: 'auth', authMode: 'register', reg: true, authFrom: 'picks', authErrs: [{ k: 'errors.picks_sign_in' }] });
-    if (!g.open || g.my_pick === teamId) return;
+    if (!PK.isOpen(g) || g.my_pick === teamId) return;
     const before = this.state.picksDay, was = g.my_pick;
     // A predicted score follows the new winner (the server flips it the same way).
     const flips = (h, v) => h != null && v != null && (h > v) !== (teamId === g.home_id);
@@ -351,13 +351,13 @@ export class App extends Logic {
   toggleScore(g) {
     if (!this.state.account) return this.setState({ screen: 'auth', authMode: 'register', reg: true, authFrom: 'picks', authErrs: [{ k: 'errors.picks_sign_in' }] });
     if (this.state.pgId === g.game_id) return this.setState({ pgId: null, pgError: '' });
-    if (!g.open) return;
+    if (!PK.isOpen(g)) return;
     this.setState({ pgId: g.game_id, pgDraft: { home: g.my_home ?? null, visitor: g.my_visitor ?? null }, pgError: '' });
   }
   pgGame() { return (this.state.picksDay || []).find(x => x.game_id === this.state.pgId) || null; }
   // − / +: the first tap starts both teams at a typical NBA score (your winner, if picked, a few points ahead).
   pgStep(side, by) {
-    const g = this.pgGame(), d = this.state.pgDraft; if (!g || !g.open) return;
+    const g = this.pgGame(), d = this.state.pgDraft; if (!g || !PK.isOpen(g)) return;
     if (d.home == null || d.visitor == null) {
       const homeWins = g.my_pick ? g.my_pick === g.home_id : side === 'home';
       return this.setState({ pgDraft: { home: homeWins ? 114 : 109, visitor: homeWins ? 109 : 114 }, pgError: '' });
@@ -371,7 +371,7 @@ export class App extends Logic {
   }
   async pgSave(clear = false) {
     const g = this.pgGame(), d = clear ? { home: null, visitor: null } : this.state.pgDraft;
-    if (!g || !g.open || this.state.pgSaving) return;
+    if (!g || !PK.isOpen(g) || this.state.pgSaving) return;
     if (!clear && (d.home == null || d.visitor == null)) return;
     if (!clear && d.home === d.visitor) return this.setState({ pgError: 'tie' });
     this.setState({ pgSaving: true, pgError: '' });
@@ -900,7 +900,7 @@ export class App extends Logic {
         const teamName = abbr => { const tm = T && T.teamById(String(abbr || '').toLowerCase()); return tm ? tn(tm) : abbr; };
         const timeOf = tip => tip ? new Date(tip).toLocaleString(loc, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
         const liveOf = st => { const m = /^(\d)(?:st|nd|rd|th) Qtr$/.exec(st || ''); return m ? L.picks.live + ' · ' + t_('picks.quarter', { n: m[1] }) : /half/i.test(st || '') ? L.picks.live + ' · ' + L.picks.half : L.picks.live; };
-        const day = s.picksDay || [], picked = day.filter(g => g.my_pick).length;
+        const day = (s.picksDay || []).map(g => ({ ...g, open: PK.isOpen(g) })), picked = day.filter(g => g.my_pick).length;
         // ── the final score (exact or close earns a bonus) ──
         const plus = n => '\u2066+' + this.fmt(n) + '\u2069';
         const scoreRule = t_('picks.score_rule', { exact: plus(PK.POINTS.exact), close: plus(PK.POINTS.close), n: PK.CLOSE_BY });
@@ -921,13 +921,13 @@ export class App extends Logic {
             earned: final && g.my_pick ? (gr.total ? plus(gr.total) : '0') : '', earnedOk: yes(gr && gr.total),
             editing, edSides: editing ? [ed('visitor', g.visitor_abbr), ed('home', g.home_abbr)] : [],
             edRule: L.picks.score_sets_winner + ' · ' + scoreRule,
-            edHasError: editing && !!s.pgError, edError: s.pgError === 'tie' ? L.picks.err_tie : s.pgError,
+            edHasError: editing && !!s.pgError, edError: s.pgError === 'tie' ? L.picks.err_tie : s.pgError === 'locked' ? L.picks.err_locked : s.pgError,
             edSave: () => this.pgSave(), edSaveOff: !changed || d.home == null || d.visitor == null || !!s.pgSaving,
             edSaveLabel: s.pgSaving ? L.picks.saving : L.picks.save_score, edCanClear: editing && has && !s.pgSaving, edClear: () => this.pgSave(true)
           };
         };
         const rows = day.map(g => {
-          const final = g.status === 'Final', live = !final && !g.open && !g.postponed;
+          const final = g.status === 'Final', live = !final && !g.postponed && !/^\d{4}-\d{2}-\d{2}T/.test(g.status || '');
           const winner = final ? (g.home_score > g.visitor_score ? g.home_id : g.visitor_id) : null;
           const homePct = g.picks ? Math.round(g.home_picks / g.picks * 100) : 50;
           const side = (id, abbr, score, w, l, pct) => { const state = final && g.my_pick === id ? (winner === id ? 'right' : 'wrong') : g.my_pick === id ? 'picked' : final && winner === id ? 'won' : 'idle';
@@ -948,7 +948,7 @@ export class App extends Logic {
           pkDays: [-1, 0, 1].map(o => { const d = this.usDate(o); return { label: new Date(d + 'T12:00:00Z').toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }), on: yes(s.picksDate === d), pick: () => this.openPicks(d) }; }),
           pkRows: rows, pkHasRows: rows.length > 0, pkNone: !s.picksLoading && !rows.length, pkLoading: !!s.picksLoading && !rows.length,
           pkProgress: rows.length && a ? t_('picks.progress', { n: picked, total: rows.length }) : '',
-          pkHasError: !!s.picksError, pkError: s.picksError === 'offline' ? L.picks.error : (s.picksError || ''),
+          pkHasError: !!s.picksError, pkError: s.picksError === 'offline' ? L.picks.error : s.picksError === 'locked' ? L.picks.err_locked : (s.picksError || ''),
           pkGuest: !a,
           showTonight: !!(tn8 && tn8.open > 0 && (sc === 'home' || sc === 'play')),
           tonightTitle: tn8 ? t_('picks.banner', { n: tn8.games }) : '',

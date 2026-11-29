@@ -1,7 +1,7 @@
 -- Pick the winners: players pick who wins each game of an NBA game day and can
 -- predict the final score.
 --
--- Picks lock at tip-off (checked here, not on the phone). Points once the game
+-- Picks lock 5 minutes before tip-off (checked here, not on the phone). Points once the game
 -- is Final (the same rules as data/picks.js):
 --   the right winner 300 · the exact final score +2,000 ·
 --   a close score (the right winner and each team within 5 points) +500.
@@ -39,9 +39,9 @@ create policy "players read their own picks" on public.picks for select using (a
 grant select on public.picks to authenticated;
 grant select, insert, update, delete on public.picks to service_role;
 
--- A game is open for picks until tip-off (and never once it's under way, final or postponed).
+-- A game is open for picks until 5 minutes before tip-off (and never once it's under way, final or postponed).
 create or replace function public.pick_open(g public.games) returns boolean language sql stable as $$
-  select not g.postponed and g.status ~ '^\d{4}-\d{2}-\d{2}T' and g.status::timestamptz > now()
+  select not g.postponed and g.status ~ '^\d{4}-\d{2}-\d{2}T' and g.status::timestamptz - interval '5 minutes' > now()
 $$;
 
 -- make_pick(game, team): pick (or change) the winner of a game that hasn't started.
@@ -53,7 +53,7 @@ begin
   select * into g from games where id = p_game;
   if not found then raise exception 'No such game'; end if;
   if p_team not in (g.home_team_id, g.visitor_team_id) then raise exception 'Pick one of the two teams'; end if;
-  if not pick_open(g) then raise exception 'This game has started: picks are locked'; end if;
+  if not pick_open(g) then raise exception 'Picks for this game are locked (5 minutes before tip-off)'; end if;
   -- a predicted score follows the new winner (flipped when it says the other team wins)
   insert into picks (user_id, game_id, team_id) values (auth.uid(), p_game, p_team)
     on conflict (user_id, game_id) do update set team_id = excluded.team_id, picked_at = now(),
@@ -72,7 +72,7 @@ begin
   if auth.uid() is null then raise exception 'Sign in to make picks'; end if;
   select * into g from games where id = p_game;
   if not found then raise exception 'No such game'; end if;
-  if not pick_open(g) then raise exception 'This game has started: picks are locked'; end if;
+  if not pick_open(g) then raise exception 'Picks for this game are locked (5 minutes before tip-off)'; end if;
   if p_home is null or p_visitor is null then
     update picks set home_score = null, visitor_score = null, picked_at = now() where user_id = auth.uid() and game_id = p_game;
     return;

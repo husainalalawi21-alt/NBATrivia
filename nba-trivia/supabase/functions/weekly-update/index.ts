@@ -87,7 +87,10 @@ Deno.serve(async req => {
   if (body && body.scores) {
     if (!BDL) return new Response(JSON.stringify({ skipped: 'no balldontlie key' }), { headers: { 'Content-Type': 'application/json' } });
     try {
-      const from = iso(new Date(now.getTime() - 2 * 864e5)), to = iso(new Date(now.getTime() + 864e5));
+      // {"scores": true, "from": "YYYY-MM-DD"} catches up from an earlier day (30 days back at most).
+      const back = typeof body.from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.from)
+        ? Math.max(Date.parse(body.from), now.getTime() - 30 * 864e5) : now.getTime() - 2 * 864e5;
+      const from = iso(new Date(back)), to = iso(new Date(now.getTime() + 864e5));
       const got = await bdl(`/games?start_date=${from}&end_date=${to}&per_page=100`);
       const games: any[] = got.data || [];
       if (games.length) await dbJson('games?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },

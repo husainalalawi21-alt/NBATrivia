@@ -207,17 +207,19 @@ export async function gameDay(date) {
   return error ? null : (data || []);
 }
 // Pick (or change) a winner; the server refuses once the game has tipped off.
+// 'locked' / 'tie' for the errors the app explains in the player's language.
+const pickErr = e => { const m = msg(e); return /locked|closed/i.test(m) ? 'locked' : /ties/i.test(m) ? 'tie' : m; };
 export async function makePick(game, team) {
   if (!sb) return { error: 'offline' };
   const { error } = await sb.rpc('make_pick', { p_game: game, p_team: team });
-  return error ? { error: msg(error) } : {};
+  return error ? { error: pickErr(error) } : {};
 }
 // Predict (or clear, with nulls) a game's final score; the higher score becomes the pick.
-// Refused after tip-off.
+// Refused from 5 minutes before tip-off.
 export async function saveScore(game, home, visitor) {
   if (!sb) return { error: 'offline' };
   const { error } = await sb.rpc('make_score', { p_game: game, p_home: home, p_visitor: visitor });
-  return error ? { error: msg(error) } : {};
+  return error ? { error: pickErr(error) } : {};
 }
 export async function picksBoard(period = 'all', team = null, limit = 50) {
   if (!sb) return [];

@@ -7,6 +7,7 @@ export const POINTS = {
   close: 500        // the right winner and each team's score within CLOSE_BY
 };
 export const CLOSE_BY = 5;
+export const LOCK_MIN = 5;   // picks close 5 minutes before tip-off (the database checks it too)
 export const MAX = POINTS.winner + POINTS.exact;   // 2,300 a game
 
 // my: { team, home, visitor } (home/visitor null = no score predicted)
@@ -23,3 +24,7 @@ export function grade(my, g) {
   r.total = r.winner + (r.score || 0);
   return r;
 }
+
+// Still open? The server says so when the day loads; this closes it again
+// LOCK_MIN before tip-off while the page stays up.
+export const isOpen = (g, now = Date.now()) => !!(g && g.open) && !(g.tip && Date.parse(g.tip) - LOCK_MIN * 6e4 <= now);

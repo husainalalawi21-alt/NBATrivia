@@ -480,7 +480,7 @@
  },
  "picks": {
   "title": "Pick the winners",
-  "sub": "Pick the winner of each game and predict the final score. Picks lock at tip-off.",
+  "sub": "Pick the winner of each game and predict the final score. Picks lock 5 minutes before tip-off.",
   "times": "Times are in your time zone",
   "progress": "You picked {{n}} of {{total}}",
   "final": "Final",
@@ -492,7 +492,7 @@
   "none": "No games on this day.",
   "sign_up": "Sign up to make your picks",
   "banner": "{{n}} games tonight",
-  "banner_sub": "Pick the winners and the scores · picks lock at tip-off",
+  "banner_sub": "Pick the winners and the scores · picks lock 5 min before tip-off",
   "banner_picked": "You picked {{n}} of {{total}}",
   "error": "Couldn't load the games. Check your connection.",
   "tap": "Tap the winner",
@@ -504,6 +504,7 @@
   "score_cta": "Predict the final score",
   "score_yours": "Your score: {{score}}",
   "save_score": "Save score",
-  "remove_score": "Remove my score"
+  "remove_score": "Remove my score",
+  "err_locked": "Picks for this game closed 5 minutes before tip-off."
  }
 }
