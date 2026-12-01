@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="modernist.css">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="glass.css">
 </head>
 <body>
 <!-- Icon set: <svg class="ic"><use href="#i-name"></use></svg> -->
@@ -163,60 +164,58 @@
   <!-- ═══ HOME ═══ -->
   <sc-if value="{{ atHome }}" hint-placeholder-val="{{ false }}">
     <section class="scr scr-home">
-      <header class="topbar h-top">
+      <header class="topbar h-top g-head">
         <button class="me" onClick="{{ goProfile }}">
-          <span class="avatar" data-member="{{ isMember }}">{{ avatarInitial }}</span>
-          <span class="me-text"><b>{{ greeting }}</b><small>{{ homeSubline }}</small></span>
+          <span class="avatar g-ava" data-member="{{ isMember }}">{{ avatarInitial }}</span>
+          <span class="me-text"><small>{{ hello }}</small><b>{{ greeting }}</b></span>
         </button>
-        <sc-if value="{{ isMember }}"><button class="pill pill-rank" onClick="{{ goBoard }}"><svg class="ic"><use href="#i-trophy"></use></svg>{{ rankPill }}</button></sc-if>
-        <sc-if value="{{ isGuest }}"><button class="pill pill-cta" onClick="{{ goAuthEmail }}">{{ L.common.sign_up }}</button></sc-if>
+        <sc-if value="{{ isMember }}"><button class="g-pill" onClick="{{ goBoard }}"><span class="g-pill-ic"><svg class="ic"><use href="#i-trophy"></use></svg></span>{{ rankPill }}</button></sc-if>
+        <sc-if value="{{ isGuest }}"><button class="g-pill g-pill-cta" onClick="{{ goAuthEmail }}">{{ L.common.sign_up }}</button></sc-if>
       </header>
 
       <div class="h-msgs"><sc-if value="{{ poolExhausted }}"><div class="note">{{ exhaustedMsg }}</div></sc-if><sc-if value="{{ hasInbox }}"><button class="inbox" onClick="{{ openInbox }}"><span class="avatar sm">{{ inboxInitial }}</span><span class="grow"><b>{{ inboxTitle }}</b><small>{{ inboxSub }}</small></span><span class="pill pill-cta">{{ L.common.play }}</span></button></sc-if></div>
 
-      <button class="hero h-hero" onClick="{{ startStreak }}">
-        <div class="hero-top"><span class="chip chip-fire"><svg class="ic"><use href="#i-flame"></use></svg>{{ L.modes.streak }}</span><span class="hero-best">{{ heroBest }}</span></div>
-        <div class="hero-title display">{{ heroPrompt }}</div>
-        <div class="hero-sub">{{ heroSub }}</div>
-        <div class="ladder">
-          <sc-for list="{{ ladderSteps }}" as="l" hint-placeholder-count="6"><div class="lad" data-tier="{{ l.tier }}" data-done="{{ l.done }}"><i></i><b>{{ l.short }}</b></div></sc-for>
-        </div>
-        <span class="btn-main as-div">{{ heroCta }}<svg class="ic"><use href="#i-arrow"></use></svg></span>
+      <button class="g-hero h-hero" onClick="{{ startStreak }}">
+        <span class="g-hero-copy">
+          <span class="g-tag"><svg class="ic"><use href="#i-flame"></use></svg>{{ heroTag }}</span>
+          <b class="g-hero-title display">{{ heroPrompt }}</b>
+          <span class="g-ladder"><sc-for list="{{ ladderSteps }}" as="l" hint-placeholder-count="6"><i data-tier="{{ l.tier }}" data-done="{{ l.done }}"></i></sc-for></span>
+          <span class="g-go">{{ heroCta }}<svg class="ic"><use href="#i-arrow"></use></svg></span>
+        </span>
+        <span class="g-art" aria-hidden="true">
+          <span class="g-glow"></span>
+          <span class="g-ball"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 50h92M50 4v92M18 18c16 17 16 47 0 64M82 18c-16 17-16 47 0 64"/></svg></span>
+          <span class="g-ring"></span>
+        </span>
       </button>
 
       <div class="h-side">
         <div class="h-label"><b>{{ todayLabel }}</b><small><svg class="ic"><use href="#i-clock"></use></svg>{{ dailyNext }}</small></div>
-        <button class="pk-home" onClick="{{ pkhOpen }}" data-all="{{ pkhAll }}">
-          <span class="tile-ic ic-pk"><svg class="ic"><use href="#i-target"></use></svg></span>
-          <span class="pk-home-text">
-            <span class="pk-home-title"><b>{{ L.picks.title }}</b><sc-if value="{{ pkhHasProgress }}"><span class="pk-prog"><svg class="ic"><use href="#i-check"></use></svg>{{ pkhProgress }}</span></sc-if></span>
-            <small>{{ pkhSub }}</small>
-          </span>
-          <sc-if value="{{ pkhHasMus }}"><span class="pk-mus">
-            <sc-for list="{{ pkhMus }}" as="m" hint-placeholder-count="4"><span class="pk-mu" data-open="{{ m.open }}" data-picked="{{ m.picked }}"><span class="tchip" style="{{ m.v.chip }}" data-on="{{ m.v.on }}">{{ m.v.abbr }}</span><span class="tchip" style="{{ m.h.chip }}" data-on="{{ m.h.on }}">{{ m.h.abbr }}</span></span></sc-for>
-            <sc-if value="{{ pkhHasMore }}"><span class="pk-mu-more">{{ pkhMore }}</span></sc-if>
-          </span></sc-if>
-        </button>
-        <div class="today">
-          <button class="day-card xo-card" onClick="{{ openXo }}">
-            <span class="tile-ic ic-xo"><svg class="ic"><use href="#i-cross"></use></svg></span>
-            <span class="day-text"><b>{{ L.modes.crossover }}</b><small>{{ xoSub }}</small></span>
-            <span class="xo-dots"><sc-for list="{{ xoDots }}" as="d" hint-placeholder-count="3"><i data-level="{{ d.level }}" data-state="{{ d.state }}">{{ d.label }}</i></sc-for></span>
+        <div class="g-bento">
+          <button class="g-card g-picks" onClick="{{ pkhOpen }}" data-all="{{ pkhAll }}">
+            <span class="g-card-top"><span class="g-ic"><svg class="ic"><use href="#i-target"></use></svg></span><sc-if value="{{ pkhHasProgress }}"><span class="g-badge"><svg class="ic"><use href="#i-check"></use></svg>{{ pkhProgress }}</span></sc-if></span>
+            <sc-if value="{{ pkhHasMus }}"><span class="g-mus">
+              <sc-for list="{{ pkhMus }}" as="m" hint-placeholder-count="4"><span class="g-mu" data-open="{{ m.open }}" data-picked="{{ m.picked }}"><span class="tchip" style="{{ m.v.chip }}" data-on="{{ m.v.on }}">{{ m.v.abbr }}</span><span class="tchip" style="{{ m.h.chip }}" data-on="{{ m.h.on }}">{{ m.h.abbr }}</span></span></sc-for>
+            </span></sc-if>
+            <span class="g-card-text"><b>{{ L.picks.title }}</b><small>{{ pkhSub }}</small></span>
           </button>
-          <button class="day-card daily-card" onClick="{{ startDaily }}" data-done="{{ dailyDone }}">
-            <span class="tile-ic ic-daily"><svg class="ic"><use href="#i-calendar"></use></svg></span>
-            <span class="day-text"><b>{{ L.home.daily }}</b><small>{{ dailyTheme }}</small></span>
-            <span class="day-foot"><sc-if value="{{ dailyDone }}"><span class="pill pill-done"><svg class="ic"><use href="#i-check"></use></svg>{{ dailyScore }}</span></sc-if><sc-if value="{{ dailyOpen }}"><small>{{ dailySub }}</small></sc-if></span>
+          <button class="g-card g-xo" onClick="{{ openXo }}">
+            <span class="g-card-top"><span class="g-ic"><svg class="ic"><use href="#i-cross"></use></svg></span><span class="xo-dots"><sc-for list="{{ xoDots }}" as="d" hint-placeholder-count="3"><i data-level="{{ d.level }}" data-state="{{ d.state }}">{{ d.label }}</i></sc-for></span></span>
+            <span class="g-card-text"><b>{{ L.modes.crossover }}</b><small>{{ xoSub }}</small></span>
+          </button>
+          <button class="g-card g-daily" onClick="{{ startDaily }}" data-done="{{ dailyDone }}">
+            <span class="g-card-top"><span class="g-ic"><svg class="ic"><use href="#i-calendar"></use></svg></span><sc-if value="{{ dailyDone }}"><span class="g-badge g-badge-ok"><svg class="ic"><use href="#i-check"></use></svg>{{ dailyScore }}</span></sc-if><sc-if value="{{ dailyOpen }}"><svg class="ic chev"><use href="#i-chev"></use></svg></sc-if></span>
+            <span class="g-card-text"><b>{{ L.home.daily }}</b><small>{{ dailyTheme }}</small></span>
           </button>
         </div>
         <div class="h-label h-label-more"><b>{{ moreGames }}</b></div>
-        <div class="modes h-modes">
+        <div class="g-trio">
           <sc-for list="{{ modeTiles }}" as="m" hint-placeholder-count="3">
-            <button class="tile" onClick="{{ m.pick }}" data-kind="{{ m.kind }}">
-              <sc-if value="{{ m.isTeam }}"><span class="tchip" style="{{ m.chip }}">{{ m.abbr }}</span></sc-if>
-              <sc-if value="{{ m.isIcon }}"><span class="tile-ic"><svg class="ic"><use href="{{ m.icon }}"></use></svg></span></sc-if>
-              <span class="tile-text"><b>{{ m.name }}</b><small>{{ m.desc }}</small></span>
-              <sc-if value="{{ m.hasStat }}"><span class="tile-stat">{{ m.stat }}</span></sc-if>
+            <button class="g-sq" onClick="{{ m.pick }}" data-kind="{{ m.kind }}" style="{{ m.sq }}">
+              <sc-if value="{{ m.hasStat }}"><span class="g-sq-stat">{{ m.stat }}</span></sc-if>
+              <sc-if value="{{ m.isTeam }}"><span class="g-sq-ic g-sq-team">{{ m.abbr }}</span></sc-if>
+              <sc-if value="{{ m.isIcon }}"><span class="g-sq-ic"><svg class="ic"><use href="{{ m.icon }}"></use></svg></span></sc-if>
+              <b>{{ m.name }}</b>
             </button>
           </sc-for>
         </div>

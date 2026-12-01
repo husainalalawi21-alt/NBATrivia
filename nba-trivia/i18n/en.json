@@ -154,7 +154,10 @@
   "time_m": "{{m}}m",
   "xo_sub": "3 new players today",
   "xo_played": "{{n}} of 3 played",
-  "xo_done": "All 3 played today"
+  "xo_done": "All 3 played today",
+  "hello_morning": "Good morning",
+  "hello_afternoon": "Good afternoon",
+  "hello_evening": "Good evening"
  },
  "game": {
   "who_am_i": "Who am I?",

@@ -876,6 +876,7 @@ export class App extends Logic {
       handle: a ? this.at(a.username) : L.common.guest,
       avatarInitial: a ? initial(a.username) : 'G',
       greeting: a ? this.at(a.username) : L.home.playing_guest,
+      hello: (() => { const h = new Date().getHours(); return h < 12 ? L.home.hello_morning : h < 18 ? L.home.hello_afternoon : L.home.hello_evening; })(),
       homeSubline: [t_('home.level', { level }), t ? tn(t) : '', totalQ ? t_('home.right_pct', { pct: acc }) : ''].filter(Boolean).join(' · '),
       globalRank, rankPill: s.ranks.global ? globalRank : L.home.ranks, isMember: !!a, isGuest: !a, isAdmin: !!s.isAdmin,
       myTeamChip: myChip, myTeamAbbr: t ? t.id.toUpperCase() : '—',
@@ -886,6 +887,7 @@ export class App extends Logic {
       openInbox: () => inbox[0] && this.setState({ screen: 'h2h-intro', activeChallenge: inbox[0], copied: false }),
       startStreak: () => this.startRun('streak'),
       heroBest: best ? t_('home.best', { n: best }) : '',
+      heroTag: best ? L.modes.streak + ' · ' + t_('home.best', { n: best }) : L.modes.streak,
       heroPrompt: best ? t_('home.beat', { n: best }) : L.home.how_long,
       heroSub: L.home.hero_sub,
       heroCta: totalQ ? L.home.play_streak : L.home.first_run,
@@ -991,7 +993,7 @@ export class App extends Logic {
       })(),
       dailyScore: dailyDone ? `${p.lastDaily.correct}/${p.lastDaily.of}` : '',
       modeTiles: [
-        { kind: 'team', isTeam: !!t, isIcon: !t, icon: '#i-jersey', chip: myChip, abbr: t ? t.id.toUpperCase() : '', name: t ? tn(t) : L.modes.your_team, desc: t ? L.modes.team_desc : L.modes.team_locked, hasStat: !!p.teamBest, stat: t_('home.best', { n: p.teamBest || 0 }), pick: goTeamHub },
+        { kind: 'team', isTeam: !!t, isIcon: !t, icon: '#i-jersey', chip: myChip, sq: t && TEAM_HEX[t.id] ? '--sq:' + TEAM_HEX[t.id] : '', abbr: t ? t.id.toUpperCase() : '', name: t ? tn(t) : L.modes.your_team, desc: t ? L.modes.team_desc : L.modes.team_locked, hasStat: !!p.teamBest, stat: t_('home.best', { n: p.teamBest || 0 }), pick: goTeamHub },
         { kind: 'buzz', isTeam: false, isIcon: true, icon: '#i-bolt', name: L.modes.buzz, desc: L.modes.buzz_desc, hasStat: !!rec.buzz, stat: rec.buzz ? this.fmt(rec.buzz.score) : '', pick: () => this.startRun('buzz') },
         { kind: 'wai', isTeam: false, isIcon: true, icon: '#i-mystery', name: L.modes.wai, desc: L.modes.wai_desc, hasStat: !!rec.wai, stat: rec.wai ? this.fmt(rec.wai.score) : '', pick: () => this.startRun('wai') }
       ],
